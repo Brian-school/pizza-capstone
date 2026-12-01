@@ -22,6 +22,6 @@ import java.util.UUID;
 public interface OrderService {
     Order createOrder(Order order);
     List<Order> listOrders();
-    Order updateOrder(UUID orderID, Order order);
+    Order updateOrder(UUID orderID, Order updatedOrder);
     void deleteOrder(UUID orderID);
 }

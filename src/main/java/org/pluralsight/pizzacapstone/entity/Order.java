@@ -46,7 +46,7 @@ public class Order {
         return Objects.equals(id, order.id);
     }
 
-    void updatePrice() {
+    public void updatePrice() {
         BigDecimal price = new BigDecimal(0);
         for (MenuItem menuItem : this.items) {
             price = price.add(menuItem.getPrice());
