@@ -6,11 +6,13 @@ import org.pluralsight.pizzacapstone.repository.OrderRepository;
 import org.pluralsight.pizzacapstone.service.OrderService;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class OrderServiceImpl implements OrderService {
 
     OrderRepository orderRepository;
