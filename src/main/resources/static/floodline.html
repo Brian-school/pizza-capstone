@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floodline</title>
+<style>
+:root{--bg:#0b1016;--panel:#121a24;--panel2:#18222f;--line:#263445;--tx:#d9e3ee;--mut:#8a9bb0;--cr:#22cdbe;--so:#f5ac28;--bad:#ff4d6a;--ok:#5fe08a;--acc:#5ad1ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#app{display:grid;grid-template-columns:9.5rem minmax(0,1fr) 15.5rem;grid-template-rows:auto minmax(0,1fr);gap:.5rem;height:100vh;padding:.5rem;max-width:1700px;margin:0 auto}
+#hud{grid-column:1/4;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .7rem}
+#hud .grp{display:flex;align-items:center;gap:.5rem}
+#hud .lbl{color:var(--mut);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+#hud .val{font-variant-numeric:tabular-nums;font-weight:600}
+.bar{width:7.5rem;height:.55rem;background:#0a1017;border:1px solid var(--line);border-radius:.3rem;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--cr)}
+#enbar>i{background:var(--so)}
+#hud .sp{flex:1}
+.hb{background:var(--panel2);border:1px solid var(--line);border-radius:.35rem;padding:.2rem .55rem;min-width:2rem}
+.hb[aria-pressed=true]{background:#1f3b4d;border-color:var(--acc)}
+.hb:hover{border-color:var(--acc)}
+#palwrap{background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:.4rem;overflow:auto}
+#palwrap h2,#side h2{margin:.1rem .2rem .35rem;font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+#pal{display:flex;flex-direction:column;gap:.3rem}
+.pbtn{display:grid;grid-template-columns:1.1rem 1.9rem 1fr auto;align-items:center;gap:.3rem;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:.4rem;padding:.25rem .35rem}
+.pbtn:hover:not(:disabled){border-color:var(--acc)}
+.pbtn[aria-pressed=true]{border-color:var(--acc);background:#1c3446}
+.pbtn:disabled{opacity:.3;cursor:not-allowed}
+.pbtn .key{color:var(--mut);font-size:.75rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.pbtn .nm{font-size:.85rem}
+.pbtn .co{font-size:.78rem;color:var(--so);font-variant-numeric:tabular-nums}
+.pbtn canvas{width:1.75rem;height:1.75rem}
+#stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#05080c;border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+#cv{display:block;width:100%;max-height:100%;aspect-ratio:1024/640;object-fit:contain;cursor:crosshair;touch-action:none}
+#badge{position:absolute;top:.6rem;left:50%;transform:translateX(-50%);background:rgba(11,16,22,.88);border:1px solid var(--acc);padding:.3rem .8rem;border-radius:2rem;font-size:.85rem;pointer-events:none}
+#badge[hidden]{display:none}
+#tip{position:absolute;pointer-events:none;background:rgba(11,16,22,.92);border:1px solid var(--line);padding:.2rem .45rem;border-radius:.3rem;font-size:.75rem;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+#tip[hidden]{display:none}
+#side{background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:.5rem;overflow:auto;display:flex;flex-direction:column;gap:.5rem}
+#info{background:var(--panel2);border:1px solid var(--line);border-radius:.4rem;padding:.5rem;font-size:.85rem}
+#info h3{margin:0 0 .25rem;font-size:1rem}
+#info p{margin:.25rem 0}
+#info .mut{color:var(--mut)}
+#info .row{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}
+#info .mini{height:.4rem;background:#0a1017;border-radius:.2rem;overflow:hidden;margin:.15rem 0 .3rem}
+#info .mini>i{display:block;height:100%}
+.btnrow{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+.btnrow button{background:var(--panel);border:1px solid var(--line);border-radius:.35rem;padding:.2rem .5rem;font-size:.8rem}
+.btnrow button:hover{border-color:var(--acc)}
+.btnrow button[aria-pressed=true]{background:#1f3b4d;border-color:var(--acc)}
+.btnrow .danger:hover{border-color:var(--bad);color:var(--bad)}
+#alerts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.25rem;font-size:.8rem}
+#alerts li{display:flex;gap:.4rem;align-items:flex-start;background:var(--panel2);border-left:3px solid var(--mut);border-radius:.25rem;padding:.2rem .4rem}
+#alerts li.hit,#alerts li.lost{border-color:var(--bad)}
+#alerts li.spore,#alerts li.ward{border-color:var(--so)}
+#alerts li.link{border-color:#c79bff}
+#alerts li.purge{border-color:var(--ok)}
+#alerts .ic{font-weight:700;width:1rem;text-align:center}
+#readout{font:.75rem ui-monospace,Menlo,Consolas,monospace;color:var(--mut)}
+#keys{font-size:.72rem;color:var(--mut);line-height:1.55}
+kbd{font:inherit;background:#0a1017;border:1px solid var(--line);border-radius:.2rem;padding:0 .25rem;color:var(--tx)}
+#ov{position:fixed;inset:0;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center;z-index:10;padding:1rem;overflow:auto}
+#ov[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:.7rem;padding:1.2rem 1.4rem;max-width:44rem;width:100%;max-height:100%;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.6)}
+.card h1{margin:0;font-size:2rem;letter-spacing:.14em;color:var(--cr)}
+.card h2{margin:.2rem 0 .6rem;font-size:1.25rem}
+.card h3{margin:1rem 0 .4rem;font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+.card p{margin:.4rem 0}
+.card ul{margin:.3rem 0;padding-left:1.1rem}
+.sub{color:var(--mut);font-size:.9rem;margin:.1rem 0 .8rem}
+.mis{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.45rem}
+.mis button{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:.45rem;padding:.45rem .6rem}
+.mis button:hover{border-color:var(--acc)}
+.mis span{display:block}
+.mis .ch{font-size:.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.mis .nm{font-weight:600}
+.mis .done{color:var(--ok);float:right}
+.opts{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+.opts label{display:flex;gap:.35rem;align-items:center;font-size:.9rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:.4rem;overflow:hidden}
+.seg button{background:var(--panel2);border:0;border-right:1px solid var(--line);padding:.25rem .7rem}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:#1f3b4d;color:#fff}
+.big{background:var(--cr);color:#06201e;border:0;border-radius:.45rem;padding:.5rem 1.2rem;font-weight:700;margin-top:.9rem}
+.big.alt{background:var(--panel2);color:var(--tx);border:1px solid var(--line);margin-left:.4rem}
+.big:hover{filter:brightness(1.1)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem;margin:.6rem 0}
+.stats div{background:var(--panel2);border:1px solid var(--line);border-radius:.4rem;padding:.4rem .6rem}
+.stats b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:.72rem;color:var(--mut);text-transform:uppercase}
+.win{color:var(--ok)}.lose{color:var(--bad)}
+input[type=number]{width:6.5rem;background:#0a1017;border:1px solid var(--line);border-radius:.3rem;padding:.2rem .4rem}
+@media (max-width:980px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:auto;min-height:100vh}#hud{grid-column:1}#palwrap{order:2}#pal{flex-direction:row;flex-wrap:wrap}.pbtn{min-width:8rem}#stage{order:3}#side{order:4}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="grp"><span class="lbl">Mission</span><span class="val" id="mname">-</span></div>
+    <div class="grp"><span class="lbl" id="obl">Objective</span><div class="bar" id="obbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Objective progress"><i></i></div><span class="val" id="obv">0</span></div>
+    <div class="grp"><span class="lbl">Packets</span><div class="bar" id="enbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Stored packets"><i></i></div><span class="val" id="en">0</span><span id="enr" class="lbl"></span></div>
+    <div class="grp"><span class="lbl">Time</span><span class="val" id="tm">0:00</span></div>
+    <span class="sp"></span>
+    <div class="grp" role="group" aria-label="Game speed">
+      <button class="hb" id="bpause" title="Pause (Space)" aria-label="Pause or resume">Pause</button>
+      <button class="hb" data-sp="1" aria-pressed="true" title="Speed 1x ([ ])">1×</button>
+      <button class="hb" data-sp="2" aria-pressed="false" title="Speed 2x">2×</button>
+      <button class="hb" data-sp="4" aria-pressed="false" title="Speed 4x">4×</button>
+      <button class="hb" id="bmute" aria-pressed="false" title="Mute (M)">Sound</button>
+      <button class="hb" id="bmenu" title="Menu">Menu</button>
+    </div>
+  </header>
+  <aside id="palwrap" aria-label="Build palette"><h2>Build</h2><div id="pal"></div></aside>
+  <main id="stage">
+    <canvas id="cv" width="1024" height="640" role="img" aria-label="Game map. Teal is creeper, amber is solvent."></canvas>
+    <div id="badge" hidden>Paused. Press Space to start. You can build while paused.</div>
+    <div id="tip" hidden></div>
+  </main>
+  <aside id="side" aria-label="Information">
+    <div id="info"></div>
+    <div><h2>Alerts</h2><ul id="alerts" aria-label="Alerts"></ul></div>
+    <div id="readout">-</div>
+    <div id="keys"><b>Keys</b><br><kbd>1</kbd>-<kbd>9</kbd> build · <kbd>Space</kbd> pause · <kbd>[</kbd><kbd>]</kbd> speed<br><kbd>H</kbd> heights · <kbd>N</kbd> network · <kbd>C</kbd> coverage · <kbd>D</kbd> depth<br><kbd>Shift</kbd>+click keep placing · right-click cancel / move Shaper<br><kbd>Del</kbd> demolish · <kbd>R</kbd><kbd>L</kbd><kbd>F</kbd><kbd>O</kbd> Shaper mode · <kbd>?</kbd> help</div>
+  </aside>
+</div>
+<div id="ov" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script id="sim">
+'use strict';
+/* Floodline simulation core. No DOM access. Grid math is integer fixed-point (1.0 = 1024).
+   Energy uses integer milli-units (1 packet = 1000). Randomness only in map generation (seeded). */
+var Sim = (function () {
+  const SCALE = 1024, TPS = 30, K_NUM = 41, PRUNE = 2;
+  const WARD_H = 40 * SCALE, VOID_H = 500 * SCALE;
+  const PK = 1000, LINK = 10, SPD_STD = 6, SPD_HWY = 12;
+  const KEEP_BASE = 67, DYNAMO_OUT = 100, TAP_CELL = 1, KEEP_CAP = 50 * PK;
+
+  const TYPES = {
+    keep:   { name: 'Keep',   cost: 0,  hp: 400, relay: true, cap: 0 },
+    tap:    { name: 'Tap',    cost: 5,  hp: 40,  cap: 0 },
+    pylon:  { name: 'Pylon',  cost: 5,  hp: 40,  relay: true, cap: 0 },
+    dynamo: { name: 'Dynamo', cost: 40, hp: 60,  cap: 0 },
+    lance:  { name: 'Lance',  cost: 15, hp: 50,  range: 8,  cap: 3 * PK },
+    lobber: { name: 'Lobber', cost: 50, hp: 80,  range: 16, cap: 10 * PK },
+    sluice: { name: 'Sluice', cost: 40, hp: 60,  radius: 5, cap: 4 * PK },
+    ward:   { name: 'Ward',   cost: 25, hp: 60,  radius: 4, cap: 6 * PK },
+    purger: { name: 'Purger', cost: 60, hp: 80,  range: 14, cap: 20 * PK },
+    shaper: { name: 'Shaper', cost: 30, hp: 30,  mobile: true, cap: 4 * PK }
+  };
+  const ORDER = ['tap', 'pylon', 'dynamo', 'lance', 'lobber', 'sluice', 'ward', 'purger', 'shaper'];
+
+  function makeRng(seed) {
+    let s = (seed >>> 0) || 0x9e3779b9;
+    const f = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s; };
+    f(); f();
+    return { u32: f, next: () => f() / 4294967296, int: (n) => f() % n };
+  }
+
+  /* ---------- map generation ---------- */
+  function valueNoise(W, H, seed, cell) {
+    const r = makeRng(seed), gw = Math.ceil(W / cell) + 2, gh = Math.ceil(H / cell) + 2;
+    const g = new Float64Array(gw * gh);
+    for (let i = 0; i < g.length; i++) g[i] = r.next();
+    const out = new Float64Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const fy = y / cell, iy = Math.floor(fy), ty = fy - iy, sy = ty * ty * (3 - 2 * ty);
+      for (let x = 0; x < W; x++) {
+        const fx = x / cell, ix = Math.floor(fx), tx = fx - ix, sx = tx * tx * (3 - 2 * tx);
+        const a = g[iy * gw + ix], b = g[iy * gw + ix + 1], c = g[(iy + 1) * gw + ix], d = g[(iy + 1) * gw + ix + 1];
+        out[y * W + x] = (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+      }
+    }
+    return out;
+  }
+  function newMap(W, H, seed, levels, base, cell) {
+    const n1 = valueNoise(W, H, seed, cell), n2 = valueNoise(W, H, seed + 7, Math.max(4, cell >> 1));
+    const h = new Uint8Array(W * H), vd = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      const v = n1[i] * 0.8 + n2[i] * 0.2;
+      h[i] = Math.max(1, Math.min(9, base + Math.floor(v * levels)));
+    }
+    return { W, H, h, vd, keeps: [], emitters: [], towers: [], seeds: [], seed };
+  }
+  function disc(m, cx, cy, r, fn) {
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+      if (x < 0 || y < 0 || x >= m.W || y >= m.H) continue;
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy <= r * r) fn(y * m.W + x, x, y);
+    }
+  }
+  const flat = (m, cx, cy, r, hh) => disc(m, cx, cy, r, i => { m.h[i] = hh; m.vd[i] = 0; });
+  const rock = (m, cx, cy, r) => disc(m, cx, cy, r, i => { m.vd[i] = 1; });
+  const rect = (m, x0, y0, x1, y1, hh, v) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (x < 0 || y < 0 || x >= m.W || y >= m.H) continue;
+      const i = y * m.W + x; m.h[i] = hh; m.vd[i] = v ? 1 : 0;
+    }
+  };
+  function scatterRocks(m, seed, count, avoid) {
+    const r = makeRng(seed);
+    for (let k = 0; k < count; k++) {
+      const x = 4 + r.int(m.W - 8), y = 4 + r.int(m.H - 8), rad = 1 + r.int(3);
+      let ok = true;
+      for (const a of avoid) if ((a[0] - x) * (a[0] - x) + (a[1] - y) * (a[1] - y) < (a[2] + rad) * (a[2] + rad)) ok = false;
+      if (ok) rock(m, x, y, rad);
+    }
+  }
+  const E_ = (x, y, rate, sched, label) => ({ x, y, rate, sched: sched || { type: 'const', delay: 10 }, label });
+
+  /* ---------- missions ---------- */
+  const MISSIONS = [
+    { id: 1, chapter: 'Foundations', name: 'First Contact',
+      brief: 'A creeper source is waking up far to the east. Power comes before firepower: build Taps on flat ground, link them with Pylons, then Lances to hold the line. Survive 3 minutes.',
+      tips: ['Taps only count cells at their own height, so build on flat ground.', 'Every structure must sit within 10 cells of a connected Pylon or Keep.', 'Lances need a clear line of sight and cannot fire at ground higher than themselves.'],
+      build() {
+        const m = newMap(128, 80, 11, 2, 1, 30);
+        flat(m, 14, 40, 11, 1); flat(m, 66, 40, 6, 1); flat(m, 36, 40, 9, 1);
+        scatterRocks(m, 101, 9, [[14, 40, 13], [66, 40, 8]]);
+        m.keeps.push({ x: 14, y: 40 });
+        m.emitters.push(E_(66, 40, 5, { type: 'const', delay: 8 }));
+        m.allowed = ['tap', 'pylon', 'lance']; m.startEnergy = 25;
+        m.objective = { type: 'survive', time: 180 };
+        return m;
+      } },
+    { id: 2, chapter: 'Foundations', name: 'The Beacon',
+      brief: 'Extend the network to the beacon in the north-east and keep a connected structure there for 30 seconds. A medium source sits between you and it.',
+      tips: ['Pylons carry packets twice as fast between each other.', 'Dynamos make energy anywhere but cost 40 packets.', 'Creeper flows around walls and fills low ground first.'],
+      build() {
+        const m = newMap(128, 80, 23, 3, 1, 26);
+        flat(m, 14, 62, 11, 2); flat(m, 108, 16, 7, 2); flat(m, 62, 44, 7, 2); flat(m, 40, 52, 8, 2); flat(m, 36, 24, 7, 2);
+        scatterRocks(m, 55, 10, [[14, 62, 13], [108, 16, 9], [62, 44, 9], [40, 52, 10], [36, 24, 9]]);
+        m.keeps.push({ x: 14, y: 62 });
+        m.emitters.push(E_(62, 44, 6, { type: 'ramp', delay: 10, from: 600, to: 1300, dur: 240 }));
+        m.allowed = ['tap', 'pylon', 'dynamo', 'lance']; m.startEnergy = 30;
+        m.objective = { type: 'hold', time: 30, x: 108, y: 16, r: 7 };
+        return m;
+      } },
+    { id: 3, chapter: 'High Ground', name: 'Ridge Line',
+      brief: 'Your Keep sits on a plateau above a valley. Creeper fills low ground first, so the height is your friend. Use the Shaper to flatten ground for Taps and to raise walls, and Lobbers to smash deep creeper. Survive 5 minutes.',
+      tips: ['Select the Shaper, right-click to fly it, and pick Raise, Lower or Flatten.', 'Lobbers fire over terrain at the densest creeper in range.', 'Raising a wall higher than the creeper surface holds it back.'],
+      build() {
+        const m = newMap(128, 80, 37, 4, 1, 22);
+        rect(m, 0, 0, 40, 79, 6, false);
+        flat(m, 18, 40, 12, 6); flat(m, 30, 22, 7, 6); flat(m, 30, 60, 7, 6);
+        disc(m, 78, 40, 20, i => { if (m.h[i] > 2) m.h[i] = 2; });
+        flat(m, 78, 40, 7, 1);
+        scatterRocks(m, 77, 8, [[18, 40, 14], [78, 40, 10]]);
+        m.keeps.push({ x: 18, y: 40 });
+        m.emitters.push(E_(78, 40, 9, { type: 'ramp', delay: 10, from: 700, to: 1500, dur: 300 }));
+        m.allowed = ['tap', 'pylon', 'dynamo', 'lance', 'lobber', 'shaper']; m.startEnergy = 40;
+        m.objective = { type: 'survive', time: 300 };
+        return m;
+      } },
+    { id: 4, chapter: 'Counterattack', name: 'Cauterize',
+      brief: 'Stop defending. Two emitters and a spore tower must die. Only Purgers destroy enemy structures, one strike per 20 seconds, so push the network forward and bring one within 14 cells. Sluices turn packets into solvent that cancels creeper.',
+      tips: ['A Purger needs a full charge of 20 packets before it can strike.', 'Lances shoot spores out of the air.', 'Sluices spray solvent onto the deepest creeper in reach.'],
+      build() {
+        const m = newMap(128, 80, 41, 3, 1, 26);
+        flat(m, 14, 60, 11, 2); flat(m, 60, 40, 6, 2); flat(m, 98, 18, 6, 2); flat(m, 106, 62, 6, 2);
+        flat(m, 40, 56, 8, 2); flat(m, 30, 30, 7, 2); flat(m, 82, 40, 7, 2);
+        scatterRocks(m, 88, 12, [[14, 60, 13], [60, 40, 8], [98, 18, 8], [106, 62, 8], [40, 56, 10], [30, 30, 9], [82, 40, 9]]);
+        m.keeps.push({ x: 14, y: 60 });
+        m.emitters.push(E_(98, 18, 3, { type: 'ramp', delay: 10, from: 700, to: 1300, dur: 300 }));
+        m.emitters.push(E_(106, 62, 3, { type: 'const', delay: 120 }));
+        m.towers.push({ x: 60, y: 40, sched: { delay: 30 } });
+        m.allowed = ['tap', 'pylon', 'dynamo', 'lance', 'lobber', 'sluice', 'purger', 'shaper']; m.startEnergy = 40;
+        m.objective = { type: 'destroy' };
+        return m;
+      } },
+    { id: 5, chapter: 'Siege', name: 'Digitalis',
+      brief: 'Two Keeps, three emitters, two spore towers and a digitalis seed that lets creeper walk over ridges and void. Wards hold a line but drain packets in proportion to the pressure. Kill every source.',
+      tips: ['Digitalis flattens the ground under it for creeper. Cut it with weapons, but only a Purger kills the seed.', 'A Ward that runs dry fails, and the creeper it held floods back.', 'Each Keep has its own store and its own supply.'],
+      build() {
+        const m = newMap(128, 80, 53, 4, 1, 24);
+        flat(m, 14, 20, 9, 2); flat(m, 14, 60, 9, 2);
+        flat(m, 70, 20, 5, 2); flat(m, 104, 40, 6, 2); flat(m, 76, 64, 5, 2); flat(m, 52, 40, 5, 2); flat(m, 90, 18, 5, 2);
+        flat(m, 38, 22, 7, 2); flat(m, 38, 58, 7, 2); flat(m, 66, 42, 6, 2);
+        rect(m, 56, 28, 60, 52, 9, false); rect(m, 60, 36, 62, 44, 1, true);
+        scatterRocks(m, 99, 14, [[14, 20, 11], [14, 60, 11], [70, 20, 7], [104, 40, 8], [76, 64, 7], [52, 40, 7], [90, 18, 7], [38, 22, 9], [38, 58, 9], [66, 42, 8]]);
+        m.keeps.push({ x: 14, y: 20 }); m.keeps.push({ x: 14, y: 60 });
+        m.emitters.push(E_(104, 40, 4, { type: 'ramp', delay: 10, from: 600, to: 1100, dur: 300 }));
+        m.emitters.push(E_(70, 20, 3, { type: 'pulse', delay: 40, on: 20, off: 20 }));
+        m.emitters.push(E_(76, 64, 2, { type: 'const', delay: 150 }));
+        m.towers.push({ x: 52, y: 40, sched: { delay: 45 } });
+        m.towers.push({ x: 90, y: 18, sched: { delay: 75 } });
+        m.seeds.push({ x: 66, y: 42, r: 7, sched: { delay: 40 } });
+        m.allowed = ORDER.slice(); m.startEnergy = 40;
+        m.objective = { type: 'destroy' };
+        return m;
+      } },
+    { id: 6, chapter: 'Generated', name: 'Seeded Mission',
+      brief: 'A mission built from a seed. The same seed always makes the same map. Everything is unlocked. Destroy every source.',
+      tips: ['Change the seed from the menu to get a new map.'],
+      build(seed) {
+        seed = (seed >>> 0) || 1;
+        const r = makeRng(seed * 7919 + 13);
+        const m = newMap(128, 80, seed, 4, 1, 20 + r.int(12));
+        const ky = 14 + r.int(52);
+        flat(m, 14, ky, 10, 2); m.keeps.push({ x: 14, y: ky });
+        const avoid = [[14, ky, 12]];
+        const n = 2 + r.int(2);
+        for (let k = 0; k < n; k++) {
+          const x = 70 + r.int(48), y = 10 + r.int(60);
+          flat(m, x, y, 5, 1 + r.int(3)); avoid.push([x, y, 8]);
+          m.emitters.push(E_(x, y, 2 + r.int(4), r.int(2) ? { type: 'const', delay: 10 + r.int(50) } : { type: 'ramp', delay: 10, from: 600, to: 1400, dur: 240 }));
+        }
+        const nt = 1 + r.int(2);
+        for (let k = 0; k < nt; k++) {
+          const x = 48 + r.int(60), y = 8 + r.int(64);
+          flat(m, x, y, 3, 2); avoid.push([x, y, 6]); m.towers.push({ x, y, sched: { delay: 30 + r.int(60) } });
+        }
+        if (r.int(2)) { const x = 50 + r.int(50), y = 12 + r.int(56); flat(m, x, y, 4, 2); avoid.push([x, y, 6]); m.seeds.push({ x, y, r: 6, sched: { delay: 40 } }); }
+        for (let k = 0; k < 4; k++) { const x = 20 + r.int(40), y = 12 + r.int(56); flat(m, x, y, 6, 1 + r.int(3)); avoid.push([x, y, 7]); }
+        scatterRocks(m, seed + 5, 10, avoid);
+        m.allowed = ORDER.slice(); m.startEnergy = 40;
+        m.objective = { type: 'destroy' };
+        return m;
+      } }
+  ];
+
+  function buildMission(index, seed) {
+    const def = MISSIONS[index];
+    const m = def.build(seed || 1);
+    m.id = def.id; m.name = def.name; m.chapter = def.chapter; m.brief = def.brief; m.tips = def.tips;
+    return m;
+  }
+
+  /* ---------- game ---------- */
+  class Game {
+    constructor(m, opts) {
+      opts = opts || {};
+      this.m = m; this.W = m.W; this.H = m.H;
+      const n = this.W * this.H;
+      this.h = Uint8Array.from(m.h); this.vd = Uint8Array.from(m.vd);
+      this.c = new Int32Array(n); this.a = new Int32Array(n); this.dl = new Int32Array(n);
+      this.eff = new Int32Array(n); this.dig = new Uint8Array(n);
+      this.occ = new Int32Array(n); this.foe = new Uint8Array(n); this.ward = new Uint8Array(n);
+      this.claim = new Uint8Array(n);
+      this.diff = opts.diff || 1000;
+      this.t = 0; this.state = 'play'; this.holdT = 0;
+      this.S = []; this.byId = new Map(); this.nextId = 1;
+      this.foes = []; this.packets = []; this.shells = []; this.spores = [];
+      this.fx = []; this.events = []; this.alerts = [];
+      this.alertAt = new Map();
+      this.ledger = { added: 0, removed: 0, addedA: 0, removedA: 0, weapon: 0 };
+      this.stats = { built: 0, lost: 0, packets: 0 };
+      this.terrainDirty = true; this.netDirty = true; this.netAt = -99;
+      this.prod = new Map(); this.zoneOf = new Map();
+      for (const k of m.keeps) {
+        const s = this._add('keep', k.x, k.y, true);
+        s.store = (m.startEnergy || 20) * PK;
+      }
+      for (const e of m.emitters) this._addFoe('emitter', e.x, e.y, e);
+      for (const e of m.towers) this._addFoe('tower', e.x, e.y, e);
+      for (const e of m.seeds) this._addFoe('seed', e.x, e.y, e);
+      this.net();
+    }
+
+    _addFoe(kind, x, y, def) {
+      const f = { id: this.nextId++, kind, x, y, alive: true, sched: def.sched || { delay: 10 }, rate: def.rate || 0, acc: 0, charge: 0, idx: 0, r: def.r || 7, ring: null };
+      if (kind === 'seed') {
+        const cells = [];
+        for (let yy = y - f.r; yy <= y + f.r; yy++) for (let xx = x - f.r; xx <= x + f.r; xx++) {
+          if (xx < 0 || yy < 0 || xx >= this.W || yy >= this.H) continue;
+          const d = (xx - x) * (xx - x) + (yy - y) * (yy - y);
+          if (d <= f.r * f.r) cells.push([d, yy * this.W + xx]);
+        }
+        cells.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+        f.ring = cells.map(p => p[1]);
+        this.dig[y * this.W + x] = 3; f.idx = 1;
+      }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < this.W && yy < this.H) this.foe[yy * this.W + xx] = 1;
+      }
+      this.foes.push(f); return f;
+    }
+
+    _add(type, x, y, built) {
+      const T = TYPES[type];
+      const s = { id: this.nextId++, type, x, y, hp: T.hp * 1000, maxhp: T.hp * 1000, built: !!built, prog: 0, bt: 0, ammo: 0, cd: 0, fl: 0,
+        t: Infinity, par: null, kid: 0, conn: false, wasConn: false, route: null, tgt: -1, store: 0, rr: 0, dead: false, work: 0, mode: 'off', flatH: 1, hitAt: -999, zone: 0, shots: 0 };
+      if (T.mobile) { s.px = x * 16 + 8; s.py = y * 16 + 8; s.tpx = s.px; s.tpy = s.py; }
+      else {
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.occ[(y + dy) * this.W + x + dx] = s.id;
+      }
+      this.S.push(s); this.byId.set(s.id, s); this.netDirty = true;
+      return s;
+    }
+
+    /* ----- placement ----- */
+    canPlace(type, x, y) {
+      const T = TYPES[type], W = this.W, H = this.H;
+      if (!T || type === 'keep') return 'Unknown structure';
+      if (this.m.allowed.indexOf(type) < 0) return 'Not available in this mission';
+      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return 'Out of bounds';
+      const ci = y * W + x;
+      if (!T.mobile) {
+        const hh = this.h[ci];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const i = ci + dy * W + dx;
+          if (this.vd[i]) return 'Blocked by void';
+          if (this.foe[i]) return 'Too close to an enemy structure';
+          if (this.occ[i]) return 'Space is occupied';
+          if (this.dig[i]) return 'Digitalis is in the way';
+          if (this.h[i] !== hh) return 'Ground is not flat';
+        }
+      } else {
+        if (this.vd[ci]) return 'Blocked by void';
+      }
+      let ok = false, waiting = false;
+      for (const s of this.S) {
+        if (!TYPES[s.type].relay) continue;
+        const dx = s.x - x, dy = s.y - y;
+        if (dx * dx + dy * dy > LINK * LINK) continue;
+        if (s.built && s.t !== Infinity) { ok = true; break; }
+        waiting = true;
+      }
+      if (!ok) return waiting ? 'Waiting for the nearby Pylon to finish' : 'Out of range of a connected Pylon or Keep';
+      return null;
+    }
+    place(type, x, y) {
+      const why = this.canPlace(type, x, y);
+      if (why) return { ok: false, reason: why };
+      const s = this._add(type, x, y, false);
+      this.net();
+      return { ok: true, id: s.id };
+    }
+    demolish(id) {
+      const s = this.byId.get(id);
+      if (!s || s.type === 'keep') return false;
+      this._kill(s, true); return true;
+    }
+    findSpot(type, x, y, R) {
+      for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (!this.canPlace(type, x + dx, y + dy)) return [x + dx, y + dy];
+      }
+      return null;
+    }
+    shaperMove(id, x, y) {
+      const s = this.byId.get(id); if (!s || s.type !== 'shaper') return;
+      s.tpx = Math.max(16, Math.min((this.W - 2) * 16, Math.round(x * 16 + 8)));
+      s.tpy = Math.max(16, Math.min((this.H - 2) * 16, Math.round(y * 16 + 8)));
+    }
+    shaperMode(id, mode) {
+      const s = this.byId.get(id); if (!s || s.type !== 'shaper') return;
+      s.mode = mode; s.flatH = this.h[s.y * this.W + s.x]; s.work = 1;
+    }
+
+    /* ----- helpers ----- */
+    alert(kind, key, text, x, y) {
+      const k = kind + ':' + key, last = this.alertAt.get(k);
+      if (last !== undefined && this.t - last < 150) return;
+      this.alertAt.set(k, this.t);
+      this.alerts.push({ t: this.t, kind, text, x, y });
+    }
+    ev(type, x, y, x2, y2) { this.events.push({ type, x, y, x2, y2, t: this.t }); }
+    sumC() { let s = 0; const c = this.c; for (let i = 0; i < c.length; i++) s += c[i]; return s; }
+    sumA() { let s = 0; const a = this.a; for (let i = 0; i < a.length; i++) s += a[i]; return s; }
+    los(x0, y0, x1, y1, hs) {
+      const W = this.W, h = this.h, vd = this.vd;
+      const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+      let err = dx - dy, x = x0, y = y0;
+      while (!(x === x1 && y === y1)) {
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx) { err += dx; y += sy; }
+        const i = y * W + x;
+        if (vd[i] || h[i] > hs) return false;
+      }
+      return true;
+    }
+    removeAt(i, amt) {
+      const c = this.c[i]; if (c <= 0) return 0;
+      const r = Math.min(c, amt); this.c[i] = c - r; this.ledger.removed += r; this.ledger.weapon += r; return r;
+    }
+    addC(i, amt) { this.c[i] += amt; this.ledger.added += amt; }
+    _kill(s, silent) {
+      if (s.dead) return;
+      s.dead = true;
+      if (!TYPES[s.type].mobile) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const i = (s.y + dy) * this.W + s.x + dx; if (this.occ[i] === s.id) this.occ[i] = 0;
+      }
+      this.byId.delete(s.id); this.netDirty = true;
+      this.S = this.S.filter(q => q !== s);
+      if (!silent) { this.stats.lost++; this.ev('destroyed', s.x, s.y); this.alert('lost', s.id, TYPES[s.type].name + ' destroyed', s.x, s.y); }
+    }
+
+    /* ----- network and logistics ----- */
+    net() {
+      const S = this.S, n = this.W * this.H;
+      this.netAt = this.t; this.netDirty = false;
+      for (const s of S) { s.t = Infinity; s.par = null; s.kid = 0; s.route = null; }
+      const relays = S.filter(s => s.built && TYPES[s.type].relay);
+      const done = new Set();
+      for (const r of relays) if (r.type === 'keep') { r.t = 0; r.kid = r.id; r.route = [{ x: r.x, y: r.y }]; }
+      for (;;) {
+        let u = null;
+        for (const r of relays) if (!done.has(r) && r.t < Infinity && (!u || r.t < u.t)) u = r;
+        if (!u) break;
+        done.add(u);
+        for (const r of relays) {
+          if (done.has(r)) continue;
+          const dx = r.x - u.x, dy = r.y - u.y, d2 = dx * dx + dy * dy;
+          if (d2 > LINK * LINK) continue;
+          const nt = u.t + Math.ceil(Math.sqrt(d2) * TPS / SPD_HWY);
+          if (nt < r.t) { r.t = nt; r.par = u; r.kid = u.kid; r.route = u.route.concat([{ x: r.x, y: r.y }]); }
+        }
+      }
+      for (const s of S) {
+        if (s.built && TYPES[s.type].relay) continue;
+        const sx = TYPES[s.type].mobile ? s.px / 16 : s.x, sy = TYPES[s.type].mobile ? s.py / 16 : s.y;
+        for (const r of relays) {
+          if (r.t === Infinity) continue;
+          const dx = r.x - sx, dy = r.y - sy, d2 = dx * dx + dy * dy;
+          if (d2 > LINK * LINK) continue;
+          const nt = r.t + Math.ceil(Math.sqrt(d2) * TPS / SPD_STD);
+          if (nt < s.t) { s.t = nt; s.par = r; s.kid = r.kid; s.route = r.route.concat([{ x: sx, y: sy }]); }
+        }
+      }
+      for (const s of S) {
+        s.conn = s.t < Infinity;
+        if (s.wasConn && !s.conn && s.built) this.alert('link', s.id, TYPES[s.type].name + ' lost its link', s.x, s.y);
+        s.wasConn = s.conn;
+      }
+      // energy production per keep
+      this.prod.clear(); this.claim.fill(0);
+      for (const s of S) if (s.type === 'keep') this.prod.set(s.id, KEEP_BASE);
+      const W = this.W, H = this.H;
+      for (const s of S) {
+        if (!s.built || !s.conn) continue;
+        if (s.type === 'dynamo') this.prod.set(s.kid, (this.prod.get(s.kid) || 0) + DYNAMO_OUT);
+        else if (s.type === 'tap') {
+          const hh = this.h[s.y * W + s.x]; let cnt = 0;
+          for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+            if (dx * dx + dy * dy > 9) continue;
+            const x = s.x + dx, y = s.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const i = y * W + x;
+            if (this.vd[i] || this.h[i] !== hh || this.claim[i]) continue;
+            this.claim[i] = 1; cnt++;
+          }
+          s.zone = cnt;
+          this.prod.set(s.kid, (this.prod.get(s.kid) || 0) + cnt * TAP_CELL);
+        }
+      }
+    }
+
+    logistics() {
+      const S = this.S;
+      for (const k of S) {
+        if (k.type !== 'keep' || !k.built) continue;
+        k.store = Math.min(KEEP_CAP, k.store + (this.prod.get(k.id) || 0));
+      }
+      for (const k of S) {
+        if (k.type !== 'keep' || !k.built) continue;
+        const dem = [];
+        for (const s of S) {
+          if (s.type === 'keep' || !s.conn || s.kid !== k.id) continue;
+          const T = TYPES[s.type];
+          if (!s.built) { if (s.prog + s.fl * PK < T.cost * PK && s.fl < 8) dem.push(s); }
+          else if (T.cap && s.ammo + s.fl * PK <= T.cap - PK && s.fl < 8) dem.push(s);
+        }
+        let launches = 0;
+        while (k.store >= PK && dem.length && launches < 3) {
+          const idx = k.rr % dem.length; const s = dem[idx];
+          k.rr++; k.store -= PK; s.fl++; launches++; this.stats.packets++;
+          this.packets.push({ sid: s.id, t0: this.t, total: Math.max(1, s.t), route: s.route, arrive: this.t + Math.max(1, s.t) });
+          const T = TYPES[s.type];
+          if (!s.built ? s.prog + s.fl * PK >= T.cost * PK : s.ammo + s.fl * PK > T.cap - PK) dem.splice(idx, 1);
+        }
+      }
+      if (this.packets.length) {
+        const keep = [];
+        for (const p of this.packets) {
+          if (p.arrive > this.t) { keep.push(p); continue; }
+          const s = this.byId.get(p.sid);
+          if (!s) continue;
+          s.fl = Math.max(0, s.fl - 1);
+          if (!s.built) s.prog += PK; else s.ammo = Math.min(TYPES[s.type].cap, s.ammo + PK);
+        }
+        this.packets = keep;
+      }
+      for (const s of S) {
+        if (s.built) continue;
+        const T = TYPES[s.type];
+        if (s.prog >= T.cost * PK) {
+          s.bt++;
+          if (s.bt >= T.cost * 3) { s.built = true; this.stats.built++; this.netDirty = true; this.ev('built', s.x, s.y); }
+        }
+      }
+    }
+
+    /* ----- units ----- */
+    updateUnits() {
+      this.ward.fill(0);
+      const W = this.W, H = this.H;
+      for (const s of this.S) {
+        if (!s.built || s.type !== 'ward' || s.ammo <= 0) continue;
+        const r = TYPES.ward.radius;
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (dx * dx + dy * dy > r * r) continue;
+          const x = s.x + dx, y = s.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          this.ward[y * W + x] = 1;
+        }
+        let pressure = 0;
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+          const d2 = dx * dx + dy * dy; if (d2 <= r * r || d2 > 30) continue;
+          const x = s.x + dx, y = s.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          pressure += this.c[y * W + x];
+        }
+        const drain = 2 + Math.floor(pressure * 3 / SCALE);
+        s.ammo = Math.max(0, s.ammo - drain);
+        if (s.ammo < 1500) this.alert('ward', s.id, 'Ward is running out of packets', s.x, s.y);
+      }
+      // shells
+      if (this.shells.length) {
+        const keep = [];
+        for (const sh of this.shells) {
+          if (sh.land > this.t) { keep.push(sh); continue; }
+          const r = 3;
+          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy > r * r) continue;
+            const x = sh.x + dx, y = sh.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const i = y * W + x; this.removeAt(i, 2048); this.dig[i] = 0;
+          }
+          this.ev('boom', sh.x, sh.y);
+        }
+        this.shells = keep;
+      }
+      for (const s of this.S) {
+        if (!s.built) continue;
+        switch (s.type) {
+          case 'lance': this.updateLance(s); break;
+          case 'lobber': this.updateLobber(s); break;
+          case 'sluice': this.updateSluice(s); break;
+          case 'purger': this.updatePurger(s); break;
+          case 'shaper': this.updateShaper(s); break;
+        }
+      }
+    }
+    sporePos(p) { const f = Math.min(1, (this.t - p.t0) / p.total); return { x: p.sx + (p.tx - p.sx) * f, y: p.sy + (p.ty - p.sy) * f }; }
+    updateLance(s) {
+      if (s.cd > 0) { s.cd--; return; }
+      if (s.ammo < 200) return;
+      const r = TYPES.lance.range, W = this.W, H = this.H;
+      for (const p of this.spores) {
+        if (p.hp <= 0) continue;
+        const q = this.sporePos(p), dx = q.x - s.x, dy = q.y - s.y;
+        if (dx * dx + dy * dy <= r * r) {
+          s.ammo -= 200; p.hp--; s.cd = (s.shots++ & 1) ? 7 : 8; this.ev('shot', s.x, s.y, q.x, q.y); return;
+        }
+      }
+      const hs = this.h[s.y * W + s.x]; let best = -1, bs = 0;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const x = s.x + dx, y = s.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const i = y * W + x, cv = this.c[i];
+        const sc = cv > PRUNE ? cv + 1 : (this.dig[i] ? 1 : 0);
+        if (sc <= bs) continue;
+        if (!this.los(s.x, s.y, x, y, hs)) continue;
+        best = i; bs = sc;
+      }
+      if (best < 0) return;
+      s.ammo -= 200; s.cd = (s.shots++ & 1) ? 7 : 8;
+      if (this.c[best] > PRUNE) this.removeAt(best, 512); else if (this.dig[best]) this.dig[best]--;
+      this.ev('shot', s.x, s.y, best % W, (best / W) | 0);
+    }
+    updateLobber(s) {
+      if (s.cd > 0) { s.cd--; return; }
+      if (s.ammo < 5000) return;
+      const r = TYPES.lobber.range, W = this.W, H = this.H;
+      let bx = -1, by = -1, bs = 3 * SCALE;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const cx = s.x + dx, cy = s.y + dy; if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
+        const ci = cy * W + cx;
+        if (this.c[ci] <= PRUNE && !this.dig[ci]) continue;
+        let sc = 0;
+        for (let ey = -3; ey <= 3; ey++) for (let ex = -3; ex <= 3; ex++) {
+          if (ex * ex + ey * ey > 9) continue;
+          const x = cx + ex, y = cy + ey; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const i = y * W + x; sc += Math.min(this.c[i], 2048); if (this.dig[i]) sc += 256;
+        }
+        if (sc > bs) { bs = sc; bx = cx; by = cy; }
+      }
+      if (bx < 0) { s.cd = 15; return; }
+      s.ammo -= 5000; s.cd = 90;
+      this.shells.push({ x: bx, y: by, sx: s.x, sy: s.y, t0: this.t, land: this.t + 20 });
+      this.ev('lob', s.x, s.y, bx, by);
+    }
+    updateSluice(s) {
+      if (s.ammo <= 0) return;
+      const r = TYPES.sluice.radius, W = this.W, H = this.H; let best = -1, bv = PRUNE;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const x = s.x + dx, y = s.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const i = y * W + x; if (this.c[i] > bv) { bv = this.c[i]; best = i; }
+      }
+      if (best < 0) return;
+      const spend = Math.min(s.ammo, 67); s.ammo -= spend;
+      const amt = Math.floor(spend * 2048 / 1000);
+      this.a[best] += amt; this.ledger.addedA += amt;
+    }
+    updatePurger(s) {
+      if (s.cd > 0) { s.cd--; return; }
+      if (s.ammo < 20000) return;
+      let best = null, bd = Infinity; const r = TYPES.purger.range;
+      for (const f of this.foes) {
+        if (!f.alive) continue;
+        const dx = f.x - s.x, dy = f.y - s.y, d2 = dx * dx + dy * dy;
+        if (d2 <= r * r && d2 < bd) { bd = d2; best = f; }
+      }
+      if (!best) return;
+      s.ammo -= 20000; s.cd = 600; best.alive = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.foe[(best.y + dy) * this.W + best.x + dx] = 0;
+      for (const f of this.foes) if (f.alive) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.foe[(f.y + dy) * this.W + f.x + dx] = 1;
+      this.ev('strike', s.x, s.y, best.x, best.y);
+      this.alert('purge', best.id, 'Purger destroyed an enemy ' + best.kind, best.x, best.y);
+    }
+    updateShaper(s) {
+      const dx = s.tpx - s.px, dy = s.tpy - s.py;
+      const nx = s.px + Math.max(-2, Math.min(2, dx)), ny = s.py + Math.max(-2, Math.min(2, dy));
+      let allow = !s.conn;
+      if (!allow) for (const r of this.S) {
+        if (!r.built || !TYPES[r.type].relay || r.t === Infinity) continue;
+        const ax = r.x - nx / 16, ay = r.y - ny / 16;
+        if (ax * ax + ay * ay <= (LINK - 0.5) * (LINK - 0.5)) { allow = true; break; }
+      }
+      if (allow) { s.px = nx; s.py = ny; }
+      s.x = s.px >> 4; s.y = s.py >> 4;
+      if (s.mode === 'off') return;
+      if (--s.work > 0) return;
+      s.work = 45;
+      const W = this.W, H = this.H, cells = [];
+      for (let ey = -2; ey <= 2; ey++) for (let ex = -2; ex <= 2; ex++) {
+        const x = s.x + ex, y = s.y + ey; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const i = y * W + x; if (this.vd[i] || this.occ[i] || this.foe[i]) continue;
+        const hh = this.h[i];
+        let to = hh;
+        if (s.mode === 'raise') to = Math.min(9, hh + 1);
+        else if (s.mode === 'lower') to = Math.max(1, hh - 1);
+        else to = hh < s.flatH ? hh + 1 : (hh > s.flatH ? hh - 1 : hh);
+        if (to !== hh && to >= 1 && to <= 9) cells.push([i, to]);
+      }
+      if (!cells.length) { s.work = 10; return; }
+      const cost = 50 * cells.length;
+      if (s.ammo < cost) { s.work = 10; return; }
+      s.ammo -= cost;
+      for (const c of cells) this.h[c[0]] = c[1];
+      this.terrainDirty = true; this.netDirty = true;
+      this.ev('shape', s.x, s.y);
+    }
+
+    /* ----- enemy ----- */
+    updateFoes() {
+      const W = this.W;
+      for (const f of this.foes) {
+        if (!f.alive) continue;
+        if (f.kind === 'emitter') {
+          const sc = f.sched, td = this.t - sc.delay * TPS;
+          if (td < 0) continue;
+          let mult = 1000;
+          if (sc.type === 'ramp') mult = sc.from + Math.floor((sc.to - sc.from) * Math.min(td, sc.dur * TPS) / (sc.dur * TPS));
+          else if (sc.type === 'pulse') mult = (td % ((sc.on + sc.off) * TPS)) < sc.on * TPS ? 1000 : 0;
+          if (mult <= 0) continue;
+          f.acc += Math.floor(f.rate * SCALE) * Math.floor(mult * this.diff / 1000);
+          const amt = Math.floor(f.acc / (TPS * 1000)); f.acc -= amt * TPS * 1000;
+          if (amt <= 0) continue;
+          const share = Math.floor(amt / 9);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const i = (f.y + dy) * W + f.x + dx;
+            this.addC(i, share + (dx === 0 && dy === 0 ? amt - share * 9 : 0));
+          }
+        } else if (f.kind === 'tower') {
+          if (this.t < f.sched.delay * TPS) continue;
+          const period = Math.floor(600 * 1000 / this.diff);
+          if (f.charge < period) { f.charge++; continue; }
+          let best = null, bd = 30 * 30 + 1;
+          for (const s of this.S) {
+            const dx = s.x - f.x, dy = s.y - f.y, d2 = dx * dx + dy * dy;
+            if (d2 < bd) { bd = d2; best = s; }
+          }
+          if (!best) continue;
+          const dist = Math.sqrt(bd);
+          this.spores.push({ sx: f.x, sy: f.y, tx: best.x, ty: best.y, t0: this.t, total: Math.max(30, Math.ceil(dist * 3)), hp: 6 });
+          f.charge = 0; this.ev('spore', f.x, f.y, best.x, best.y);
+          this.alert('spore', f.id, 'Spore launched at your ' + TYPES[best.type].name, best.x, best.y);
+        } else if (f.kind === 'seed') {
+          if (this.t < f.sched.delay * TPS) continue;
+          if ((this.t % Math.floor(300 * 1000 / this.diff)) === 0 && f.idx < f.ring.length) this.dig[f.ring[f.idx++]] = 3;
+        }
+      }
+      if (this.spores.length) {
+        const keep = [];
+        for (const p of this.spores) {
+          if (p.hp <= 0) { this.ev('shot-down', p.tx, p.ty); continue; }
+          if (this.t - p.t0 < p.total) { keep.push(p); continue; }
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = p.tx + dx, y = p.ty + dy;
+            if (x >= 0 && y >= 0 && x < W && y < this.H) this.addC(y * W + x, 5 * SCALE);
+          }
+          this.ev('splash', p.tx, p.ty);
+        }
+        this.spores = keep;
+      }
+    }
+
+    /* ----- grid ----- */
+    flowField(F) {
+      const W = this.W, H = this.H, eff = this.eff, dl = this.dl;
+      dl.fill(0);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x, c = F[i];
+          if (c <= 0) continue;
+          const L = eff[i] + c;
+          let o0 = 0, o1 = 0, o2 = 0, o3 = 0, d;
+          if (x > 0)     { d = L - (eff[i - 1] + F[i - 1]); if (d > 0) o0 = (d * K_NUM) >> 10; }
+          if (x < W - 1) { d = L - (eff[i + 1] + F[i + 1]); if (d > 0) o1 = (d * K_NUM) >> 10; }
+          if (y > 0)     { d = L - (eff[i - W] + F[i - W]); if (d > 0) o2 = (d * K_NUM) >> 10; }
+          if (y < H - 1) { d = L - (eff[i + W] + F[i + W]); if (d > 0) o3 = (d * K_NUM) >> 10; }
+          const S = o0 + o1 + o2 + o3;
+          if (S <= 0) continue;
+          if (S > c) { o0 = Math.floor(o0 * c / S); o1 = Math.floor(o1 * c / S); o2 = Math.floor(o2 * c / S); o3 = Math.floor(o3 * c / S); }
+          dl[i] -= o0 + o1 + o2 + o3;
+          if (o0) dl[i - 1] += o0; if (o1) dl[i + 1] += o1; if (o2) dl[i - W] += o2; if (o3) dl[i + W] += o3;
+        }
+      }
+      for (let i = 0; i < F.length; i++) F[i] += dl[i];
+    }
+    gridStep() {
+      const n = this.W * this.H, eff = this.eff, c = this.c, a = this.a, led = this.ledger;
+      for (let i = 0; i < n; i++) {
+        let e = this.dig[i] ? SCALE : (this.vd[i] ? VOID_H : this.h[i] * SCALE);
+        if (this.ward[i]) e += WARD_H;
+        eff[i] = e;
+      }
+      this.flowField(c); this.flowField(a);
+      for (let i = 0; i < n; i++) {
+        const ci = c[i], ai = a[i];
+        if (ci > 0 && ai > 0) { const m = ci < ai ? ci : ai; c[i] = ci - m; a[i] = ai - m; led.removed += m; led.removedA += m; }
+        if (c[i] > 0 && c[i] < PRUNE) { led.removed += c[i]; c[i] = 0; }
+        if (a[i] > 0 && a[i] < PRUNE) { led.removedA += a[i]; a[i] = 0; }
+      }
+    }
+    contact() {
+      const W = this.W;
+      for (const s of this.S) {
+        let sum = 0;
+        if (TYPES[s.type].mobile) sum = this.c[s.y * W + s.x];
+        else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += this.c[(s.y + dy) * W + s.x + dx];
+        if (sum <= 0) continue;
+        const dmg = Math.floor(sum * 20 / SCALE);
+        if (dmg > 0) {
+          s.hp -= dmg;
+          if (this.t - s.hitAt > 90) { this.alert('hit', s.id, TYPES[s.type].name + ' under attack', s.x, s.y); s.hitAt = this.t; }
+        }
+        if (s.hp <= 0) this._kill(s, false);
+      }
+      if (this.S.some(s => s.dead)) this.S = this.S.filter(s => !s.dead);
+    }
+
+    /* ----- main tick ----- */
+    step() {
+      if (this.state !== 'play') return;
+      this.t++;
+      this.updateUnits();
+      this.updateFoes();
+      this.gridStep();
+      this.contact();
+      if (this.netDirty || this.t - this.netAt >= 10) this.net();
+      this.logistics();
+      this.objective();
+    }
+    objective() {
+      const o = this.m.objective;
+      if (!this.S.some(s => s.type === 'keep' && s.built)) { this.state = 'lost'; return; }
+      if (o.type === 'survive') { if (this.t >= o.time * TPS) this.state = 'won'; }
+      else if (o.type === 'destroy') { if (!this.foes.some(f => f.alive)) this.state = 'won'; }
+      else if (o.type === 'hold') {
+        let ok = false;
+        for (const s of this.S) {
+          if (!s.built || !s.conn || s.type === 'keep') continue;
+          const dx = s.x - o.x, dy = s.y - o.y; if (dx * dx + dy * dy <= o.r * o.r) { ok = true; break; }
+        }
+        this.holdT = ok ? this.holdT + 1 : 0;
+        if (this.holdT >= o.time * TPS) this.state = 'won';
+      }
+    }
+    progress() {
+      const o = this.m.objective;
+      if (o.type === 'survive') return { label: 'Survive', cur: Math.min(this.t, o.time * TPS) / TPS, total: o.time, unit: 's' };
+      if (o.type === 'hold') return { label: 'Hold the beacon', cur: this.holdT / TPS, total: o.time, unit: 's' };
+      const alive = this.foes.filter(f => f.alive).length;
+      return { label: 'Sources destroyed', cur: this.foes.length - alive, total: this.foes.length, unit: '' };
+    }
+    energy() { let e = 0, p = 0, cap = 0; for (const s of this.S) if (s.type === 'keep') { e += s.store; cap += KEEP_CAP; p += this.prod.get(s.id) || 0; } return { store: e / PK, cap: cap / PK, perSec: p * TPS / PK }; }
+    drain() { const e = this.events; this.events = []; return e; }
+  }
+
+  return { Game, TYPES, ORDER, MISSIONS, buildMission, makeRng, SCALE, TPS, PK, LINK, PRUNE };
+})();
+if (typeof module !== 'undefined') module.exports = Sim;
+
+</script>
+<script id="ui">
+(function () {
+'use strict';
+const { Game, TYPES, ORDER, MISSIONS, buildMission, TPS, PK } = Sim;
+const $ = id => document.getElementById(id);
+const CELL = 8, W = 128, H = 80;
+const cv = $('cv'), ctx = cv.getContext('2d');
+const terr = document.createElement('canvas'); terr.width = W * CELL; terr.height = H * CELL;
+const tctx = terr.getContext('2d');
+const fl = document.createElement('canvas'); fl.width = W; fl.height = H;
+const fctx = fl.getContext('2d'); const fimg = fctx.createImageData(W, H);
+
+/* ---------- storage ---------- */
+function loadJ(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function saveJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+const settings = Object.assign({ cb: false, hc: false, rm: false, mute: false, scale: 100, diff: 'normal', seed: 1 }, loadJ('floodline.settings') || {});
+const prog = loadJ('floodline.progress') || {};
+function saveSettings() { saveJ('floodline.settings', settings); }
+try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && loadJ('floodline.settings') === null) settings.rm = true; } catch (e) { /* ignore */ }
+
+/* ---------- state ---------- */
+const DIFF = { easy: 600, normal: 1000, hard: 1600 };
+let started = false, G = null, mi = 0, sel = null, selId = 0, speed = 1, paused = true;
+let hover = { x: -1, y: -1, on: false, sx: 0, sy: 0 };
+const ov = { h: false, n: false, c: false, d: false };
+let fx = [], alertIdx = 0, shake = 0, acc = 0, last = 0, frameN = 0, ovOpen = false, ovKind = '', resultShown = false, lastSide = '';
+const COL = { keep: '#f5c542', tap: '#6fdc6f', pylon: '#e8eef5', dynamo: '#ffd23f', lance: '#5ad1ff', lobber: '#ff9a4d', sluice: '#f5ac28', ward: '#7aa7ff', purger: '#ff5d73', shaper: '#c79bff' };
+const DESC = {
+  tap: 'Collects energy from flat ground within 3 cells that is at its own height (about 0.9 packets/s on a full zone). Overlapping Taps share cells.',
+  pylon: 'Extends the network by 10 cells. Packets move twice as fast between Pylons.',
+  dynamo: 'Generates 3 packets/s anywhere. Expensive.',
+  lance: 'Rapid fire, range 8, 4 shots/s, 0.5 depth per shot. Needs line of sight; ground higher than the Lance blocks it. Shoots spores first.',
+  lobber: 'Mortar, range 16, radius 3. Clears up to 2.0 depth per cell every 3 s, ignores line of sight. 5 packets per shell.',
+  sluice: 'Sprays solvent within 5 cells at the deepest creeper. 1 packet makes 2.0 depth of solvent. Uses 2 packets/s while spraying.',
+  ward: 'Radius 4 barrier that holds creeper back. Drains packets faster the more pressure it is under. Fails when empty.',
+  purger: 'Stores 20 packets, then destroys the nearest enemy source within 14 cells. One strike per 20 s. The only way to kill sources.',
+  shaper: 'Mobile terraformer. Right-click to move it. Raises, lowers or flattens a 5x5 patch every 1.5 s, costing packets.'
+};
+const PAL = { def: { cr: [34, 205, 190], so: [245, 172, 40], dg: [160, 100, 220] }, cb: { cr: [0, 114, 178], so: [230, 159, 0], dg: [204, 121, 167] } };
+
+/* ---------- audio ---------- */
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function beep(f, d, type, vol, at) {
+  if (settings.mute) return; const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + (at || 0);
+  o.type = type || 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol || 0.05, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + d + 0.03);
+}
+const SND = {
+  hit() { beep(520, .08, 'square', .04); beep(520, .08, 'square', .04, .14); },
+  lost() { beep(300, .15, 'sawtooth', .05); beep(210, .3, 'sawtooth', .05, .18); },
+  spore() { [880, 740, 620].forEach((f, i) => beep(f, .09, 'triangle', .05, i * .1)); },
+  link() { beep(160, .55, 'sine', .08); },
+  ward() { [0, .12, .24].forEach(d => beep(660, .06, 'square', .03, d)); },
+  purge() { [440, 660, 880].forEach((f, i) => beep(f, .12, 'sine', .05, i * .08)); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => beep(f, .2, 'triangle', .06, i * .13)); },
+  lose() { [330, 262, 196, 147].forEach((f, i) => beep(f, .3, 'sawtooth', .04, i * .2)); },
+  click() { beep(700, .04, 'square', .02); }
+};
+
+/* ---------- glyphs ---------- */
+function glyph(c, type, x, y, r, col) {
+  c.save(); c.translate(x, y); c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 1.7; c.lineJoin = 'round';
+  const arc = (px, py, rr) => { c.beginPath(); c.arc(px, py, rr, 0, 6.2832); };
+  switch (type) {
+    case 'keep': c.strokeRect(-r, -r, 2 * r, 2 * r); c.fillRect(-r * .45, -r * .45, r * .9, r * .9); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => { arc(p[0] * r, p[1] * r, 1.7); c.fill(); }); break;
+    case 'tap': arc(0, 0, r); c.stroke(); arc(0, 0, r * .45); c.fill(); break;
+    case 'pylon': c.beginPath(); c.moveTo(0, -r); c.lineTo(r, r * .8); c.lineTo(-r, r * .8); c.closePath(); c.stroke(); arc(0, r * .15, 1.9); c.fill(); break;
+    case 'dynamo': c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.stroke();
+      c.beginPath(); c.moveTo(1.5, -r * .6); c.lineTo(-r * .4, r * .1); c.lineTo(0, r * .1); c.lineTo(-1.5, r * .6); c.lineTo(r * .4, -r * .1); c.lineTo(0, -r * .1); c.closePath(); c.fill(); break;
+    case 'lance': c.fillRect(-1.6, -r, 3.2, r * 1.3); arc(0, r * .3, r * .55); c.stroke(); break;
+    case 'lobber': arc(0, r * .25, r * .6); c.fill(); c.save(); c.rotate(-.6); c.fillRect(-2.2, -r, 4.4, r * .95); c.restore(); break;
+    case 'sluice': c.beginPath(); c.moveTo(0, -r); c.bezierCurveTo(r * 1.1, -r * .1, r * .9, r, 0, r); c.bezierCurveTo(-r * .9, r, -r * 1.1, -r * .1, 0, -r); c.fill(); break;
+    case 'ward': c.beginPath(); c.moveTo(-r, -r * .8); c.lineTo(r, -r * .8); c.lineTo(r, 0); c.quadraticCurveTo(r, r * .8, 0, r); c.quadraticCurveTo(-r, r * .8, -r, 0); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0, -r * .5); c.lineTo(0, r * .6); c.stroke(); break;
+    case 'purger': arc(0, 0, r); c.stroke(); c.beginPath(); c.moveTo(-r * 1.25, 0); c.lineTo(r * 1.25, 0); c.moveTo(0, -r * 1.25); c.lineTo(0, r * 1.25); c.stroke(); arc(0, 0, 2); c.fill(); break;
+    case 'shaper': c.beginPath(); c.moveTo(0, -r); c.lineTo(r, 0); c.lineTo(0, r); c.lineTo(-r, 0); c.closePath(); c.stroke(); c.fillRect(-r * .5, -1, r, 2); c.fillRect(-1, -r * .5, 2, r); break;
+  }
+  c.restore();
+}
+
+/* ---------- terrain + fluid rendering ---------- */
+function hcol(h) { const k = settings.hc ? .8 : 1, d = h - 1; return `rgb(${Math.round(Math.min(235, 70 + d * 20) * k)},${Math.round(Math.min(220, 62 + d * 18) * k)},${Math.round(Math.min(190, 50 + d * 14) * k)})`; }
+function drawTerrain() {
+  const h = G.h, vd = G.vd;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; tctx.fillStyle = vd[i] ? '#07080c' : hcol(h[i]); tctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    if (vd[i] && ((x + y) & 1)) { tctx.fillStyle = '#10131a'; tctx.fillRect(x * CELL + 2, y * CELL + 2, 4, 4); }
+  }
+  tctx.fillStyle = 'rgba(12,9,5,.55)';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (vd[i]) continue;
+    if (x < W - 1 && !vd[i + 1] && h[i] !== h[i + 1]) { const t = Math.abs(h[i] - h[i + 1]) > 1 ? 2 : 1; tctx.fillRect(x * CELL + CELL - (h[i] > h[i + 1] ? 0 : 0) - (t === 2 ? 1 : 0), y * CELL, t, CELL); }
+    if (y < H - 1 && !vd[i + W] && h[i] !== h[i + W]) { const t = Math.abs(h[i] - h[i + W]) > 1 ? 2 : 1; tctx.fillRect(x * CELL, y * CELL + CELL - (t === 2 ? 1 : 0), CELL, t); }
+  }
+}
+function drawFluid() {
+  const d = fimg.data, c = G.c, a = G.a, dig = G.dig, P = settings.cb ? PAL.cb : PAL.def, hc = settings.hc;
+  for (let i = 0, n = W * H; i < n; i++) {
+    let r = 0, g = 0, b = 0, al = 0;
+    if (dig[i]) { r = P.dg[0]; g = P.dg[1]; b = P.dg[2]; al = .6; }
+    const cv_ = c[i] / 1024;
+    if (cv_ > 0.002) {
+      const t = Math.min(1, cv_ / 5), br = (.5 + .5 * t) * (((cv_ * 2) | 0) & 1 ? .88 : 1);
+      const ca = Math.min(.95, Math.sqrt(cv_) * .6 + (cv_ > .02 ? (hc ? .35 : .14) : 0));
+      r = P.cr[0] * br * ca + r * (1 - ca) * al; g = P.cr[1] * br * ca + g * (1 - ca) * al; b = P.cr[2] * br * ca + b * (1 - ca) * al;
+      al = ca + al * (1 - ca);
+      if (al > 0) { r /= al; g /= al; b /= al; }
+    }
+    const av = a[i] / 1024;
+    if (av > 0.002) {
+      const sa = Math.min(.9, .3 + av * .3);
+      r = P.so[0] * sa + r * (1 - sa) * al; g = P.so[1] * sa + g * (1 - sa) * al; b = P.so[2] * sa + b * (1 - sa) * al;
+      al = sa + al * (1 - sa); if (al > 0) { r /= al; g /= al; b /= al; }
+    }
+    const o = i * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = al * 255;
+  }
+  fctx.putImageData(fimg, 0, 0);
+}
+
+/* ---------- helpers ---------- */
+function routePos(route, f) {
+  if (!route || !route.length) return { x: 0, y: 0 }; if (route.length < 2) return route[0];
+  let tot = 0; const seg = [];
+  for (let i = 1; i < route.length; i++) { const d = Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y); seg.push(d); tot += d; }
+  let d = Math.max(0, Math.min(1, f)) * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? Math.min(1, d / seg[i]) : 1; return { x: route[i].x + (route[i + 1].x - route[i].x) * u, y: route[i].y + (route[i + 1].y - route[i].y) * u }; }
+    d -= seg[i];
+  }
+  return route[route.length - 1];
+}
+const px = v => v * CELL + CELL / 2;
+function circle(x, y, r, fill, stroke, lw, dash) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]); }
+}
+function bar(x, y, w, f, col) { ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x, y, w, 3); ctx.fillStyle = col; ctx.fillRect(x, y, Math.max(0, Math.min(1, f)) * w, 3); }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function structAt(x, y) {
+  for (const s of G.S) {
+    if (TYPES[s.type].mobile) { if (Math.hypot(s.px / 16 - x - .5, s.py / 16 - y - .5) < 1.6) return s; }
+    else if (Math.abs(s.x - x) <= 1 && Math.abs(s.y - y) <= 1) return s;
+  }
+  return null;
+}
+
+/* ---------- main render ---------- */
+function drawStruct(s, ts) {
+  const T = TYPES[s.type], mob = !!T.mobile, hc = settings.hc;
+  const cx = mob ? s.px / 2 : px(s.x), cy = mob ? s.py / 2 : px(s.y), col = COL[s.type];
+  ctx.save(); ctx.globalAlpha = s.built ? 1 : .6;
+  if (!mob) {
+    ctx.fillStyle = 'rgba(8,12,18,.82)'; ctx.fillRect(cx - 12, cy - 12, 24, 24);
+    ctx.strokeStyle = hc ? '#fff' : col; ctx.lineWidth = hc ? 2.2 : 1.5; if (!s.built) ctx.setLineDash([3, 3]);
+    ctx.strokeRect(cx - 11.5, cy - 11.5, 23, 23); ctx.setLineDash([]);
+  } else { circle(cx, cy, 9, 'rgba(8,12,18,.8)', hc ? '#fff' : col, hc ? 2 : 1.3); }
+  glyph(ctx, s.type, cx, cy, mob ? 6 : 9, col);
+  ctx.restore();
+  const by = cy + (mob ? 11 : 14);
+  if (!s.built) { const f = .5 * Math.min(1, s.prog / (T.cost * PK)) + .5 * Math.min(1, s.bt / (T.cost * 3)); bar(cx - 12, by, 24, f, '#e8eef5'); }
+  else if (T.cap) { const f = s.ammo / T.cap; bar(cx - 12, by, 24, f, f < .2 && (settings.rm || (ts / 300 | 0) & 1) ? '#ff4d6a' : COL.sluice); }
+  if (s.hp < s.maxhp) bar(cx - 12, cy - (mob ? 14 : 17), 24, s.hp / s.maxhp, s.hp / s.maxhp < .35 ? '#ff4d6a' : '#5fe08a');
+  if (!s.conn && s.type !== 'keep') {
+    ctx.strokeStyle = '#ff4d6a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy + 5); ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx - 5, cy + 5); ctx.stroke();
+    ctx.fillStyle = '#ff4d6a'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('no link', cx, cy - 15);
+  }
+  if (s.id === selId) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.strokeRect(cx - 15, cy - 15, 30, 30); ctx.setLineDash([]); }
+}
+function drawFoe(f, ts) {
+  if (!f.alive) return; const cx = px(f.x), cy = px(f.y), active = G.t >= f.sched.delay * TPS;
+  const pulse = settings.rm ? .5 : Math.sin(ts / (active ? 160 : 520)) * .5 + .5, col = settings.cb ? '#ff6a3d' : '#ff3b5c';
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = active ? 1 : .55;
+  if (f.kind === 'emitter') {
+    circle(cx, cy, 11, 'rgba(40,0,10,.7)', col, 2, active ? null : [3, 3]); circle(cx, cy, 3 + pulse * 3.5, col); ctx.globalAlpha *= .45; circle(cx, cy, 14 + pulse * 4, null, col, 1.5);
+  } else if (f.kind === 'tower') {
+    ctx.beginPath(); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 11, cy + 9); ctx.lineTo(cx - 11, cy + 9); ctx.closePath(); ctx.fillStyle = 'rgba(40,0,10,.7)'; ctx.fill(); ctx.stroke();
+    const per = Math.floor(600 * 1000 / G.diff), fr = Math.min(1, f.charge / per);
+    ctx.fillStyle = col; ctx.globalAlpha = 1; circle(cx, cy + 2, 2.4, col);
+    ctx.beginPath(); ctx.arc(cx, cy, 15, -Math.PI / 2, -Math.PI / 2 + 6.2832 * fr); ctx.lineWidth = 2.5; ctx.stroke();
+  } else {
+    const vc = settings.cb ? '#cc79a7' : '#b07cff'; ctx.strokeStyle = vc; ctx.fillStyle = 'rgba(30,10,50,.75)';
+    ctx.beginPath(); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx, cy + 12); ctx.lineTo(cx - 12, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); circle(cx, cy, 3, vc);
+  }
+  ctx.restore();
+  if (!active) { ctx.fillStyle = '#ffd0d8'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText('wakes ' + Math.ceil(f.sched.delay - G.t / TPS) + 's', cx, cy - 17); }
+}
+function render(ts) {
+  const sx = (!settings.rm && shake > 0.3) ? (Math.random() - .5) * shake : 0, sy = (!settings.rm && shake > 0.3) ? (Math.random() - .5) * shake : 0;
+  shake *= .85;
+  ctx.setTransform(1, 0, 0, 1, sx, sy); ctx.clearRect(-10, -10, cv.width + 20, cv.height + 20);
+  if (G.terrainDirty) { drawTerrain(); G.terrainDirty = false; }
+  ctx.drawImage(terr, 0, 0);
+  if (ov.h) {
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center';
+    for (let y = 2; y < H; y += 4) for (let x = 2; x < W; x += 4) if (!G.vd[y * W + x]) ctx.fillText(G.h[y * W + x], px(x), px(y) + 3);
+  }
+  drawFluid(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fl, 0, 0, W * CELL, H * CELL);
+  // beacon
+  const o = G.m.objective;
+  if (o.type === 'hold') {
+    const bx = px(o.x), by = px(o.y), rr = o.r * CELL;
+    circle(bx, by, rr, 'rgba(95,224,138,.07)', '#5fe08a', 2, [6, 5]);
+    ctx.strokeStyle = '#5fe08a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx, by, rr + 5, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.min(1, G.holdT / (o.time * TPS))); ctx.stroke();
+    ctx.fillStyle = '#5fe08a'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BEACON', bx, by + 3);
+  }
+  // wards
+  for (const s of G.S) if (s.type === 'ward' && s.built && s.ammo > 0) circle(px(s.x), px(s.y), TYPES.ward.radius * CELL, 'rgba(100,150,255,.10)', 'rgba(140,180,255,.65)', 1.5, [5, 4]);
+  // network
+  const net = ov.n;
+  for (const s of G.S) {
+    if (!s.par) continue; const hw = TYPES[s.type].relay && s.built && s.par.type !== undefined && TYPES[s.par.type].relay;
+    const sxp = TYPES[s.type].mobile ? s.px / 2 : px(s.x), syp = TYPES[s.type].mobile ? s.py / 2 : px(s.y);
+    ctx.strokeStyle = net ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.28)'; ctx.lineWidth = hw ? (net ? 2.4 : 1.6) : (net ? 1.4 : 1); ctx.setLineDash(s.built ? [] : [3, 3]);
+    ctx.beginPath(); ctx.moveTo(px(s.par.x), px(s.par.y)); ctx.lineTo(sxp, syp); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (net) for (const s of G.S) if (s.built && TYPES[s.type].relay) circle(px(s.x), px(s.y), Sim.LINK * CELL, null, s.conn ? 'rgba(255,255,255,.3)' : 'rgba(255,77,106,.5)', 1, [4, 5]);
+  // coverage
+  if (ov.c) {
+    for (const s of G.S) {
+      const T = TYPES[s.type]; if (!s.built) continue;
+      const cx = TYPES[s.type].mobile ? s.px / 2 : px(s.x), cy = TYPES[s.type].mobile ? s.py / 2 : px(s.y);
+      if (T.range) circle(cx, cy, T.range * CELL, 'rgba(255,255,255,.03)', COL[s.type], 1, [3, 4]);
+      if (s.type === 'sluice') circle(cx, cy, T.radius * CELL, 'rgba(245,172,40,.05)', COL.sluice, 1, [3, 4]);
+    }
+    const ls = (selId && G.byId.get(selId) && G.byId.get(selId).type === 'lance') ? G.byId.get(selId) : null;
+    if (ls) drawLos(ls.x, ls.y);
+  }
+  // structures
+  for (const s of G.S) drawStruct(s, ts);
+  for (const f of G.foes) drawFoe(f, ts);
+  // beams from keep link hint for tap zones
+  // packets
+  ctx.fillStyle = '#fff';
+  for (const p of G.packets) { const f = (G.t - p.t0) / p.total, q = routePos(p.route, f); ctx.globalAlpha = .35; circle(px(q.x - .5), px(q.y - .5), 4, '#fff'); ctx.globalAlpha = 1; circle(px(q.x - .5), px(q.y - .5), 2.2, '#fff'); }
+  // spores
+  for (const p of G.spores) {
+    const q = G.sporePos(p), f = Math.min(1, (G.t - p.t0) / p.total), lift = Math.sin(f * Math.PI) * 14, x = px(q.x), y = px(q.y) - lift;
+    ctx.strokeStyle = 'rgba(255,59,92,.35)'; ctx.lineWidth = 1; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(px(p.sx), px(p.sy)); ctx.lineTo(px(p.tx), px(p.ty)); ctx.stroke(); ctx.setLineDash([]);
+    circle(x, y, 4.5, '#ff3b5c', '#fff', 1.2);
+    if (p.hp < 6) bar(x - 6, y - 9, 12, p.hp / 6, '#ffd23f');
+  }
+  for (const sh of G.shells) {
+    const f = Math.min(1, 1 - (sh.land - G.t) / 20), x = px(sh.sx + (sh.x - sh.sx) * f), y = px(sh.sy + (sh.y - sh.sy) * f) - Math.sin(f * Math.PI) * 26;
+    circle(x, y, 3, '#ff9a4d', '#fff', 1); circle(px(sh.x), px(sh.y), 3 * CELL, null, 'rgba(255,154,77,.4)', 1, [3, 3]);
+  }
+  // fx
+  const keep = [];
+  for (const e of fx) {
+    const age = ts - e.born; if (age > e.life) continue; keep.push(e); const u = age / e.life, x = px(e.x), y = px(e.y);
+    ctx.globalAlpha = 1 - u;
+    switch (e.k) {
+      case 'shot': ctx.strokeStyle = '#8be3ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(px(e.x2), px(e.y2)); ctx.stroke(); break;
+      case 'boom': circle(x, y, 3 * CELL * (settings.rm ? 1 : .3 + u * .8), 'rgba(255,154,77,.25)', '#ffb36a', 2); break;
+      case 'strike': ctx.strokeStyle = '#ff5d73'; ctx.lineWidth = 5 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(px(e.x2), px(e.y2)); ctx.stroke(); circle(px(e.x2), px(e.y2), 8 + u * 28, null, '#ff5d73', 2); break;
+      case 'built': circle(x, y, 10 + (settings.rm ? 4 : u * 12), null, '#5fe08a', 2); break;
+      case 'destroyed': circle(x, y, 8 + (settings.rm ? 6 : u * 22), 'rgba(255,77,106,.2)', '#ff4d6a', 2); break;
+      case 'splash': circle(x, y, 12 + (settings.rm ? 4 : u * 14), 'rgba(160,100,220,.3)', '#b07cff', 2); break;
+      case 'shape': circle(x, y, 18, null, '#c79bff', 1, [2, 3]); break;
+      case 'shot-down': circle(x, y, 6 + u * 8, null, '#ffd23f', 2); break;
+      case 'ping': circle(x, y, 10 + (settings.rm ? 12 : u * 26), null, '#fff', 2.5); break;
+    }
+    ctx.globalAlpha = 1;
+  }
+  fx = keep;
+  // placement ghost
+  if (sel && hover.on) drawGhost();
+  else if (hover.on && ov.d) { /* tooltip handled in DOM */ }
+}
+function drawLos(cx, cy) {
+  const r = TYPES.lance.range, hs = G.h[cy * W + cx];
+  ctx.fillStyle = 'rgba(90,209,255,.16)';
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r) continue; const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    if (G.los(cx, cy, x, y, hs)) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+  }
+}
+function drawGhost() {
+  const T = TYPES[sel], why = G.canPlace(sel, hover.x, hover.y), ok = !why, x = px(hover.x), y = px(hover.y);
+  const col = ok ? '#5fe08a' : '#ff4d6a';
+  ctx.save();
+  if (!T.mobile) { ctx.fillStyle = ok ? 'rgba(95,224,138,.22)' : 'rgba(255,77,106,.25)'; ctx.fillRect(x - 12, y - 12, 24, 24); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x - 12, y - 12, 24, 24); }
+  glyph(ctx, sel, x, y, T.mobile ? 6 : 9, col);
+  if (!ok) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, y - 14); ctx.lineTo(x + 14, y + 14); ctx.stroke(); }
+  if (T.range) circle(x, y, T.range * CELL, null, col, 1, [4, 4]);
+  if (T.radius) circle(x, y, T.radius * CELL, null, col, 1, [4, 4]);
+  if (sel === 'tap') { ctx.fillStyle = 'rgba(111,220,111,.18)'; const hh = G.h[hover.y * W + hover.x]; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { if (dx * dx + dy * dy > 9) continue; const cx = hover.x + dx, cy = hover.y + dy; if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue; const i = cy * W + cx; if (!G.vd[i] && G.h[i] === hh && !G.claim[i]) ctx.fillRect(cx * CELL, cy * CELL, CELL, CELL); } }
+  if (sel === 'lance' && ok) drawLos(hover.x, hover.y);
+  ctx.restore();
+  // link range to nearest relay
+  circle(x, y, Sim.LINK * CELL, null, 'rgba(255,255,255,.18)', 1, [2, 5]);
+  if (!ok) { ctx.font = '11px system-ui'; ctx.textAlign = 'center'; const w = ctx.measureText(why).width + 10; ctx.fillStyle = 'rgba(11,16,22,.92)'; ctx.fillRect(x - w / 2, y - 34, w, 16); ctx.fillStyle = '#ff9aa9'; ctx.fillText(why, x, y - 22); }
+}
+
+/* ---------- events, alerts ---------- */
+function consume() {
+  const now = performance.now();
+  for (const e of G.drain()) {
+    const life = { shot: 110, boom: 450, strike: 600, built: 450, destroyed: 700, splash: 600, shape: 300, 'shot-down': 400, lob: 0, spore: 0 }[e.type];
+    if (!life) { if (e.type === 'lob') beep(120, .12, 'sine', .04); continue; }
+    if (settings.rm && (e.type === 'shot' || e.type === 'shape')) continue;
+    fx.push({ k: e.type, x: e.x, y: e.y, x2: e.x2, y2: e.y2, born: now, life });
+    if (e.type === 'destroyed') shake = Math.max(shake, 6);
+    if (e.type === 'boom') shake = Math.max(shake, 2);
+    if (e.type === 'strike') { shake = Math.max(shake, 5); SND.purge(); }
+    if (e.type === 'built') beep(880, .05, 'triangle', .02);
+  }
+  if (fx.length > 260) fx = fx.slice(-200);
+  let snd = 0; const ic = { hit: '!', lost: 'X', spore: '*', link: '~', ward: '#', purge: '+' };
+  while (alertIdx < G.alerts.length) {
+    const a = G.alerts[alertIdx++], li = document.createElement('li'); li.className = a.kind;
+    li.innerHTML = `<span class="ic" aria-hidden="true">${ic[a.kind] || '•'}</span><span>${fmt(a.t / TPS)} ${a.text}</span>`;
+    const list = $('alerts'); list.insertBefore(li, list.firstChild); while (list.children.length > 7) list.removeChild(list.lastChild);
+    $('live').textContent = a.text;
+    if (a.x !== undefined) fx.push({ k: 'ping', x: a.x, y: a.y, born: now, life: 1200 });
+    if (snd < 2 && SND[a.kind]) { SND[a.kind](); snd++; }
+  }
+}
+
+/* ---------- HUD + side ---------- */
+function updateHud() {
+  const e = G.energy(), p = G.progress();
+  $('mname').textContent = `${G.m.id}. ${G.m.name}`;
+  $('en').textContent = `${Math.floor(e.store)} / ${e.cap}`; $('enr').textContent = `+${e.perSec.toFixed(1)}/s`;
+  const ef = e.cap ? e.store / e.cap : 0; $('enbar').firstElementChild.style.width = (ef * 100) + '%'; $('enbar').setAttribute('aria-valuenow', Math.round(ef * 100));
+  $('obl').textContent = p.label; const pf = p.total ? Math.min(1, p.cur / p.total) : 0;
+  $('obv').textContent = p.unit === 's' ? `${Math.floor(p.cur)} / ${p.total}s` : `${p.cur} / ${p.total}`;
+  $('obbar').firstElementChild.style.width = (pf * 100) + '%'; $('obbar').setAttribute('aria-valuenow', Math.round(pf * 100));
+  $('tm').textContent = fmt(G.t / TPS);
+  $('bpause').textContent = paused ? (G.t === 0 ? 'Start' : 'Resume') : 'Pause';
+  $('badge').hidden = !(paused && !ovOpen && G.state === 'play');
+}
+function pct(v, m) { return Math.max(0, Math.min(100, v / m * 100)); }
+function updateSide() {
+  let h = '';
+  const s = selId ? G.byId.get(selId) : null;
+  if (sel) {
+    const T = TYPES[sel], why = hover.on ? G.canPlace(sel, hover.x, hover.y) : null;
+    h = `<h3>${T.name} <span class="mut">· ${T.cost} packets</span></h3><p>${DESC[sel]}</p>` + (hover.on ? `<p class="${why ? 'lose' : 'win'}">${why ? why : 'Can build here'}</p>` : '') + `<p class="mut">Click to place. Shift-click to keep placing. Right-click or Esc to cancel.</p>`;
+  } else if (s) {
+    const T = TYPES[s.type], status = !s.built ? (s.conn ? `Building: ${Math.floor(s.prog / PK)}/${T.cost} packets delivered` : 'Waiting: no link') : (s.conn || s.type === 'keep' ? 'Online' : 'Offline: no link');
+    h = `<h3>${T.name}</h3><div class="row"><span>Status</span><span>${status}</span></div><div class="row"><span>Health</span><span>${Math.ceil(s.hp / 1000)} / ${s.maxhp / 1000}</span></div><div class="mini"><i style="width:${pct(s.hp, s.maxhp)}%;background:#5fe08a"></i></div>`;
+    if (s.built && T.cap) h += `<div class="row"><span>Ammo</span><span>${(s.ammo / PK).toFixed(1)} / ${T.cap / PK}</span></div><div class="mini"><i style="width:${pct(s.ammo, T.cap)}%;background:#f5ac28"></i></div>`;
+    if (s.type === 'keep') h += `<div class="row"><span>Stored</span><span>${(s.store / PK).toFixed(0)} packets</span></div><div class="row"><span>Supply</span><span>+${((G.prod.get(s.id) || 0) * TPS / PK).toFixed(1)}/s</span></div>`;
+    if (s.type === 'tap' && s.built) h += `<div class="row"><span>Zone</span><span>${s.zone} cells</span></div>`;
+    if (s.type === 'purger' && s.built) h += `<div class="row"><span>Cooldown</span><span>${Math.ceil(s.cd / TPS)}s</span></div>`;
+    if (s.type === 'shaper') h += `<div class="btnrow" role="group" aria-label="Shaper mode">${['raise', 'lower', 'flatten', 'off'].map(m => `<button data-act="mode" data-v="${m}" aria-pressed="${s.mode === m}">${m[0].toUpperCase() + m.slice(1)} (${m === 'raise' ? 'R' : m === 'lower' ? 'L' : m === 'flatten' ? 'F' : 'O'})</button>`).join('')}</div><p class="mut">Right-click the map to move it. It stops at the edge of the network.</p>`;
+    if (s.type !== 'keep') h += `<div class="btnrow"><button class="danger" data-act="demolish">Demolish (Del)</button></div>`;
+  } else {
+    h = `<h3>${G.m.name}</h3><p class="mut">${G.m.chapter}</p><ul>${G.m.tips.map(t => `<li>${t}</li>`).join('')}</ul>`;
+  }
+  if (h !== lastSide) { $('info').innerHTML = h; lastSide = h; }
+  if (hover.on) {
+    const i = hover.y * W + hover.x; $('readout').textContent = `(${hover.x},${hover.y})  height ${G.h[i]}${G.vd[i] ? ' void' : ''}  creeper ${(G.c[i] / 1024).toFixed(2)}  solvent ${(G.a[i] / 1024).toFixed(2)}${G.dig[i] ? '  digitalis' : ''}`;
+  }
+}
+function buildPalette() {
+  const el = $('pal'); el.innerHTML = '';
+  ORDER.forEach((t, i) => {
+    const T = TYPES[t], ok = G.m.allowed.includes(t), b = document.createElement('button');
+    b.className = 'pbtn'; b.dataset.t = t; b.disabled = !ok; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${T.name}, cost ${T.cost} packets, key ${i + 1}`);
+    b.title = DESC[t]; b.innerHTML = `<span class="key">${i + 1}</span><canvas width="28" height="28"></canvas><span class="nm">${T.name}</span><span class="co">${T.cost}</span>`;
+    const c2 = b.querySelector('canvas').getContext('2d'); glyph(c2, t, 14, 14, 9, COL[t]);
+    b.addEventListener('click', () => selectType(sel === t ? null : t)); el.appendChild(b);
+  });
+}
+function syncPalette() { document.querySelectorAll('.pbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === sel))); }
+function selectType(t) { if (t && !G.m.allowed.includes(t)) return; sel = t; if (t) selId = 0; syncPalette(); lastSide = ''; SND.click(); }
+function setSpeed(n) { speed = n; document.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sp === n))); }
+function togglePause() { if (!G || G.state !== 'play') return; paused = !paused; audio(); }
+
+/* ---------- overlays ---------- */
+function openOv(html, kind) { const o = $('ov'); o.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-label="${kind}">${html}</div>`; o.hidden = false; ovOpen = true; ovKind = kind; const f = o.querySelector('.big, button'); if (f) f.focus(); }
+function closeOv() { $('ov').hidden = true; ovOpen = false; ovKind = ''; }
+function objText(o) { return o.type === 'survive' ? `Survive for ${o.time} seconds.` : o.type === 'hold' ? `Keep a connected structure inside the beacon ring for ${o.time} seconds.` : 'Destroy every enemy source with Purgers.'; }
+function menu() {
+  const resume = started && G && G.state === 'play';
+  let h = `<h1>FLOODLINE</h1><p class="sub">A tower defence against a creeping fluid. Tap energy, link Pylons, flood the enemy with solvent and fire.</p><h3>Missions</h3><div class="mis">`;
+  MISSIONS.forEach((m, i) => { h += `<button data-act="mission" data-i="${i}"><span class="ch">${m.chapter}${prog[m.id + '.' + settings.diff] ? '<span class="done" aria-label="completed">✓</span>' : ''}</span><span class="nm">${m.id}. ${m.name}</span></button>`; });
+  h += `</div><h3>Difficulty</h3><div class="seg" role="group" aria-label="Difficulty">${['easy', 'normal', 'hard'].map(d => `<button data-act="diff" data-v="${d}" aria-pressed="${settings.diff === d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>`;
+  h += `<h3>Seeded mission</h3><div class="opts"><label>Seed <input type="number" id="seedin" min="1" max="999999" value="${settings.seed}" aria-label="Seed for mission 6"></label><button class="hb" data-act="rand">Random</button></div>`;
+  h += `<h3>Accessibility</h3><div class="opts"><label><input type="checkbox" data-act="opt" data-v="cb" ${settings.cb ? 'checked' : ''}> Colour-blind palette</label><label><input type="checkbox" data-act="opt" data-v="hc" ${settings.hc ? 'checked' : ''}> High contrast</label><label><input type="checkbox" data-act="opt" data-v="rm" ${settings.rm ? 'checked' : ''}> Reduced motion</label><label><input type="checkbox" data-act="opt" data-v="mute" ${settings.mute ? 'checked' : ''}> Mute</label><label>UI scale <input type="range" min="80" max="150" step="10" value="${settings.scale}" data-act="scale" aria-label="UI scale"></label></div>`;
+  h += `<p><button class="big" data-act="${resume ? 'resume' : 'help'}">${resume ? 'Resume' : 'How to play'}</button>${resume ? '<button class="big alt" data-act="help">How to play</button>' : ''}</p>`;
+  openOv(h, 'menu');
+}
+function help() {
+  openOv(`<h2>How to play</h2><ul>
+  <li><b>Energy:</b> Taps on flat ground feed your Keep. The Keep turns energy into <b>packets</b> that travel along links to anything you build or arm.</li>
+  <li><b>Network:</b> every structure must be within 10 cells of a connected Pylon or Keep. Press <kbd>N</kbd> to see links. A cut link leaves things unpowered.</li>
+  <li><b>Creeper</b> flows downhill and fills low ground first, one height step per 1.0 depth. High ground and walls hold it back.</li>
+  <li><b>Weapons:</b> Lances (line of sight), Lobbers (long range, area), Sluices (solvent cancels creeper). Wards hold a line, at a cost.</li>
+  <li><b>Shaper:</b> raises, lowers or flattens terrain. Flat ground makes better Tap sites, and walls redirect the flood.</li>
+  <li><b>Sources:</b> only a Purger can destroy emitters, spore towers and digitalis seeds. Lances can shoot spores out of the air.</li>
+  <li>You can build while paused. Mouse: click place, shift-click keep placing, right-click cancel. Everything has a key, shown in the side panel.</li></ul>
+  <p><button class="big" data-act="menu">Back</button></p>`, 'help');
+}
+function briefing() {
+  const m = G.m;
+  openOv(`<p class="sub">${m.chapter}</p><h2>${m.id}. ${m.name}</h2><p>${m.brief}</p><h3>Objective</h3><p>${objText(m.objective)}</p><h3>Available</h3><p>${m.allowed.map(t => TYPES[t].name).join(', ')}</p><h3>Tips</h3><ul>${m.tips.map(t => `<li>${t}</li>`).join('')}</ul><p><button class="big" data-act="begin">Begin</button><button class="big alt" data-act="menu">Menu</button></p>`, 'briefing');
+}
+function result() {
+  resultShown = true; const won = G.state === 'won', secs = G.t / TPS, key = G.m.id + '.' + settings.diff, o = G.m.objective;
+  let best = '';
+  if (won) {
+    const prev = prog[key], score = o.type === 'destroy' ? Math.round(secs) : G.stats.lost, better = !prev || score < prev.v;
+    if (better) { prog[key] = { v: score }; saveJ('floodline.progress', prog); }
+    best = o.type === 'destroy' ? `Best time: ${fmt(prog[key].v)}${better ? ' (new)' : ''}` : `Fewest losses: ${prog[key].v}${better ? ' (new)' : ''}`;
+    SND.win();
+  } else SND.lose();
+  const next = MISSIONS[mi + 1];
+  openOv(`<h1 class="${won ? 'win' : 'lose'}">${won ? 'VICTORY' : 'DEFEAT'}</h1><p class="sub">${G.m.name}${won ? '' : ': your last Keep fell'}</p><div class="stats"><div><b>${fmt(secs)}</b><span>Time</span></div><div><b>${G.stats.built}</b><span>Built</span></div><div><b>${G.stats.lost}</b><span>Lost</span></div><div><b>${G.stats.packets}</b><span>Packets sent</span></div></div><p>${best}</p><p><button class="big" data-act="retry">Retry</button>${won && next ? '<button class="big alt" data-act="next">Next mission</button>' : ''}<button class="big alt" data-act="menu">Menu</button></p>`, 'result');
+}
+function startMission(i) {
+  started = true; mi = i; const m = buildMission(i, settings.seed); G = new Game(m, { diff: DIFF[settings.diff] });
+  sel = null; selId = 0; paused = true; fx = []; alertIdx = 0; resultShown = false; acc = 0; lastSide = ''; $('alerts').innerHTML = ''; setSpeed(1);
+  buildPalette(); G.terrainDirty = true; updateHud(); updateSide(); briefing();
+}
+
+/* ---------- input ---------- */
+function cellAt(e) { const r = cv.getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left) / r.width * W), y: Math.floor((e.clientY - r.top) / r.height * H), r }; }
+cv.addEventListener('mousemove', e => {
+  if (!G) return; const c = cellAt(e); hover.x = Math.max(0, Math.min(W - 1, c.x)); hover.y = Math.max(0, Math.min(H - 1, c.y)); hover.on = true; hover.sx = e.clientX - c.r.left; hover.sy = e.clientY - c.r.top;
+  const t = $('tip');
+  if (ov.d) { const i = hover.y * W + hover.x; t.hidden = false; t.textContent = `h${G.h[i]}  c ${(G.c[i] / 1024).toFixed(2)}${G.a[i] ? '  s ' + (G.a[i] / 1024).toFixed(2) : ''}`; t.style.left = (e.clientX - $('stage').getBoundingClientRect().left + 14) + 'px'; t.style.top = (e.clientY - $('stage').getBoundingClientRect().top + 14) + 'px'; } else t.hidden = true;
+});
+cv.addEventListener('mouseleave', () => { hover.on = false; $('tip').hidden = true; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (!G || ovOpen) return; audio(); const c = cellAt(e), x = Math.max(0, Math.min(W - 1, c.x)), y = Math.max(0, Math.min(H - 1, c.y));
+  if (e.button === 2) {
+    const s = selId ? G.byId.get(selId) : null;
+    if (sel) selectType(null); else if (s && s.type === 'shaper') { G.shaperMove(s.id, x, y); fx.push({ k: 'ping', x, y, born: performance.now(), life: 500 }); } else { selId = 0; lastSide = ''; }
+    return;
+  }
+  if (e.button !== 0) return;
+  if (sel) {
+    const r = G.place(sel, x, y);
+    if (r.ok) { SND.click(); if (!e.shiftKey) selectType(null); } else { beep(180, .12, 'square', .04); }
+    return;
+  }
+  const s = structAt(x, y); selId = s ? s.id : 0; lastSide = '';
+});
+$('side').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !G) return; const s = selId ? G.byId.get(selId) : null;
+  if (b.dataset.act === 'mode' && s) { G.shaperMode(s.id, b.dataset.v); lastSide = ''; }
+  if (b.dataset.act === 'demolish' && s) { G.demolish(s.id); selId = 0; lastSide = ''; }
+});
+document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.sp)));
+$('bpause').addEventListener('click', togglePause);
+$('bmenu').addEventListener('click', () => { if (G && !ovOpen) { paused = true; menu(); } });
+function syncMute() { $('bmute').setAttribute('aria-pressed', String(settings.mute)); $('bmute').textContent = settings.mute ? 'Muted' : 'Sound'; }
+$('bmute').addEventListener('click', () => { settings.mute = !settings.mute; saveSettings(); syncMute(); });
+$('ov').addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'seedin') { const v = Math.max(1, Math.min(999999, parseInt(t.value, 10) || 1)); settings.seed = v; saveSettings(); }
+  if (t.dataset.act === 'scale') { settings.scale = +t.value; applyScale(); saveSettings(); }
+});
+$('ov').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; audio();
+  switch (a) {
+    case 'mission': startMission(+b.dataset.i); break;
+    case 'diff': settings.diff = b.dataset.v; saveSettings(); menu(); break;
+    case 'rand': settings.seed = 1 + Math.floor(Math.random() * 99999); saveSettings(); menu(); break;
+    case 'opt': settings[b.dataset.v] = b.checked; saveSettings(); syncMute(); if (G) G.terrainDirty = true; break;
+    case 'resume': closeOv(); break;
+    case 'help': help(); break;
+    case 'menu': menu(); break;
+    case 'begin': closeOv(); break;
+    case 'retry': startMission(mi); break;
+    case 'next': startMission(mi + 1); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (ovOpen) { if (e.key === 'Escape' && ovKind === 'help') menu(); else if (e.key === 'Escape' && ovKind === 'menu' && G && G.state === 'play') closeOv(); return; }
+  if (!G) return; const k = e.key;
+  if (k >= '1' && k <= '9') { selectType(ORDER[+k - 1] === sel ? null : ORDER[+k - 1]); e.preventDefault(); return; }
+  const s = selId ? G.byId.get(selId) : null;
+  switch (k) {
+    case ' ': case 'p': case 'P': togglePause(); e.preventDefault(); break;
+    case '[': setSpeed(speed > 2 ? 2 : 1); break;
+    case ']': setSpeed(speed < 2 ? 2 : 4); break;
+    case 'h': case 'H': ov.h = !ov.h; break;
+    case 'n': case 'N': ov.n = !ov.n; break;
+    case 'c': case 'C': ov.c = !ov.c; break;
+    case 'd': case 'D': ov.d = !ov.d; if (!ov.d) $('tip').hidden = true; break;
+    case 'm': case 'M': settings.mute = !settings.mute; saveSettings(); syncMute(); break;
+    case 'Escape': if (sel) selectType(null); else { selId = 0; lastSide = ''; } break;
+    case 'Delete': case 'Backspace': if (s && s.type !== 'keep') { G.demolish(s.id); selId = 0; lastSide = ''; } e.preventDefault(); break;
+    case 'r': case 'R': if (s && s.type === 'shaper') { G.shaperMode(s.id, 'raise'); lastSide = ''; } break;
+    case 'l': case 'L': if (s && s.type === 'shaper') { G.shaperMode(s.id, 'lower'); lastSide = ''; } break;
+    case 'f': case 'F': if (s && s.type === 'shaper') { G.shaperMode(s.id, 'flatten'); lastSide = ''; } break;
+    case 'o': case 'O': if (s && s.type === 'shaper') { G.shaperMode(s.id, 'off'); lastSide = ''; } break;
+    case '?': case '/': paused = true; help(); break;
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'play') paused = true; });
+function applyScale() { document.documentElement.style.fontSize = (settings.scale / 100 * 16) + 'px'; }
+
+/* ---------- loop ---------- */
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(100, ts - last); last = ts;
+  if (!G) return;
+  if (!paused && !ovOpen && G.state === 'play') {
+    acc += dt * speed; let n = 0; const stepMs = 1000 / TPS;
+    while (acc >= stepMs && n < 12 && G.state === 'play') { G.step(); acc -= stepMs; n++; }
+    if (n >= 12) acc = 0;
+  }
+  consume(); render(ts);
+  if (G.state !== 'play' && !resultShown) result();
+  if ((frameN++ % 5) === 0) { updateHud(); updateSide(); }
+}
+applyScale(); syncMute();
+window.__floodline = { get G() { return G; }, startMission, settings, setPaused(v) { paused = v; }, closeOv, selectType, get ovOpen() { return ovOpen; } };
+G = new Game(buildMission(0, 1), { diff: 1000 }); buildPalette(); G.terrainDirty = true;
+requestAnimationFrame(t => { last = t; frame(t); });
+menu();
+})();
+
+</script>
+</body>
+</html>
