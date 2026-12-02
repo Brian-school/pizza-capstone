@@ -14,35 +14,31 @@ A Java 27 / Spring Boot 4.2 service that stores and prices pizza orders.
 
 ## Frontend
 
-The frontend is vibe coded. It is a plain HTML, CSS and JavaScript single-page app with no build step, served by the Spring Boot app itself from `src/main/resources/static`. Customers start an order, build pizzas step by step (from scratch or from a signature pizza), add drinks and garlic knots, check out, and can look back at past orders.
+The frontend is vibe coded. It is a plain HTML, CSS and JavaScript single-page app with no build step, served by the Spring Boot app itself from `src/main/resources/static`. Customers start an order, build pizzas step by step (from scratch or from a signature pizza), add drinks and garlic knots, check out, and can look back at past orders. Receipts are downloaded to the local client's download folder when an order is completed.
 
 ## Running with Docker
 
-You only need Docker installed. Java and Maven are not required, because the image builds the app itself. The first build takes a few minutes.
+You only need [Docker](https://www.docker.com/products/docker-desktop/) installed. Java and Maven are not required, because the image builds the app itself. The first build takes a few minutes.
 
 ### 1. Build the image (both methods)
 
 From the project folder, the one containing the `Dockerfile`:
 
-```
+```powershell
 docker build -t pizza-shop .
 ```
 
 ### 2a. Run from the command line
 
-```
+``` powershell
 docker run --rm -p 8080:8080 pizza-shop
 ```
 
-Open http://localhost:8080. Press `Ctrl+C` in that terminal to stop it.
+Open [http://localhost:8080](http://localhost:8080). Press `Ctrl+C` in that terminal to stop it.
 
 ### 2b. Run from Docker Desktop
 
 1. Open Docker Desktop and go to **Images**.
 2. Find `pizza-shop` and click **Run** (the play button).
 3. Expand **Optional settings**, set **Host port** to `8080`, then click **Run**.
-4. Open http://localhost:8080. Use the **Containers** tab to stop or delete the container.
-
-### After changing the code
-
-Docker doesn't update a container that is already running. Stop the old container, run the build command again, then start a new container from the fresh image. Hard refresh the browser (`Ctrl+Shift+R`, or `Cmd+Shift+R` on Mac) so it doesn't show a cached copy of the old page.
+4. Open [http://localhost:8080](http://localhost:8080). Use the **Containers** tab to stop or delete the container.
