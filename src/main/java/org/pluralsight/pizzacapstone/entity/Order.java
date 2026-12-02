@@ -21,6 +21,7 @@ public class Order {
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinTable(name = "Order_MenuItem", joinColumns = @JoinColumn(name = "Orders_id"), inverseJoinColumns = @JoinColumn(name = "MenuItem_id"))
+    @OrderColumn(name = "item_position")
     @NotNull
     private List<MenuItem> items;
 

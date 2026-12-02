@@ -1,5 +1,6 @@
 package org.pluralsight.pizzacapstone.service.impl;
 
+import org.pluralsight.pizzacapstone.entity.MenuItem;
 import org.pluralsight.pizzacapstone.entity.Order;
 import org.pluralsight.pizzacapstone.exception.OrderNotFoundException;
 import org.pluralsight.pizzacapstone.repository.OrderRepository;
@@ -9,8 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -48,13 +48,31 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Order updateOrder(UUID orderID, Order updatedOrder) {
-        Order order = orderRepository.findById(orderID).orElseThrow(() -> new OrderNotFoundException(orderID));
+        Order order = orderRepository.findById(orderID)
+                .orElseThrow(() -> new OrderNotFoundException(orderID));
 
-        order.setItems(updatedOrder.getItems());
+        // vibecoded solution.
+
+        // Items already on the order are reused as-is: they are only ever added or removed, never edited.
+        Map<UUID, MenuItem> existing = new HashMap<>();
+        for (MenuItem item : order.getItems()) {
+            existing.put(item.getId(), item);
+        }
+
+        List<MenuItem> next = new ArrayList<>();
+        for (MenuItem incoming : updatedOrder.getItems()) {
+            MenuItem kept = (incoming.getId() == null) ? null : existing.get(incoming.getId());
+            if (kept == null) {
+                incoming.setId(null);
+                kept = incoming;
+            }
+            next.add(kept);
+        }
+
+        order.getItems().clear();
+        order.getItems().addAll(next);
         order.setOrderTime(LocalDateTime.now());
-
         order.updatePrice();
-
         return orderRepository.save(order);
     }
 

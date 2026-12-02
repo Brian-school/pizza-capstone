@@ -26,7 +26,7 @@ public class OrderController {
     // initialized to some placeholder value.
     @PostMapping
     public ResponseEntity<Order> createOrder(
-            @RequestBody Order newOrder
+            @Valid @RequestBody Order newOrder
     ) {
         newOrder = orderService.createOrder(newOrder);
         return new ResponseEntity<>(newOrder, HttpStatus.CREATED);

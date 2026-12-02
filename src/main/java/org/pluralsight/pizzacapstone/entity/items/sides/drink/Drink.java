@@ -46,7 +46,7 @@ public class Drink extends MenuItem {
         } else if (this.drinkSize.equals(DrinkSize.SMALL)) {
             drinkPrice = new BigDecimal("2.00");
         } else {
-            throw new RuntimeException("Drink object not initialized properly!");
+            throw new RuntimeException("Drink size "+this.drinkSize+" not accepted!");
         }
 
         return drinkPrice;

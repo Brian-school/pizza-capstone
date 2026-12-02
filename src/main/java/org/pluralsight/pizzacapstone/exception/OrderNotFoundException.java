@@ -7,7 +7,7 @@ public class OrderNotFoundException extends RuntimeException {
 
     public OrderNotFoundException(UUID id) {
         super(
-                String.format("Order with ID \"%s\" does not exist", id)
+                String.format("Order with ID \"%s\" was not found.", id)
         );
         this.id = id;
     }

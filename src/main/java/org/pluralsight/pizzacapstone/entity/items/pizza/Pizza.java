@@ -25,7 +25,7 @@ public class Pizza extends MenuItem {
     @Column(name = "cheesesMask")
     private int cheesesMask;
     // The frontend should send this value down as a bitwise OR of every different kind of regular topping which the user chooses.
-    // This will include both the choice of topping itself and the choice of whether to have extra cheese. Defined in the
+    // This will include both the choice of topping itself and the choice of whether to have extra of that topping. Defined in the
     // RegularToppings enum file.
     @Column(name = "regularToppingsMask")
     private int regularToppingsMask;
