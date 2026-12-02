@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salami Sergeant Guiseppe’s Pies</title>
+  <meta name="theme-color" content="#2D3619">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 34'%3E%3Crect width='36' height='34' fill='%232D3619'/%3E%3Cg fill='%23C9A227'%3E%3Cpath d='M3 8 18 1l15 7v4L18 5 3 12z'/%3E%3Cpath d='M3 17 18 10l15 7v4L18 14 3 21z'/%3E%3Cpath d='M3 26 18 19l15 7v4L18 23 3 30z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+
+  <header class="mast">
+    <a class="brand" href="#/" aria-label="Salami Sergeant Guiseppe’s Pies, home">
+      <svg class="chevrons" viewBox="0 0 36 34" width="40" height="38" aria-hidden="true" focusable="false">
+        <g fill="currentColor">
+          <path d="M3 8 18 1l15 7v4L18 5 3 12z"/>
+          <path d="M3 17 18 10l15 7v4L18 14 3 21z"/>
+          <path d="M3 26 18 19l15 7v4L18 23 3 30z"/>
+        </g>
+      </svg>
+      <span class="wordmark">
+        <span class="wm-top">Salami Sergeant</span>
+        <span class="wm-bottom">Guiseppe’s Pies</span>
+      </span>
+    </a>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <nav aria-label="Main"><a class="nav-link" href="#/history">Past orders</a></nav>
+  </header>
+
+  <div id="alerts" aria-live="assertive"></div>
+
+  <main id="view" tabindex="-1">
+    <noscript><p class="panel">This ordering screen needs JavaScript.</p></noscript>
+  </main>
+</body>
+</html>
